@@ -155,6 +155,22 @@ async function adminLogin(email, password) {
     });
   }
 });
+    const memberModal = document.getElementById("memberModal");
+const memberButton = document.getElementById("memberOpen");
+const closeMemberButton = document.getElementById("closeMemberModal");
+
+if (memberButton && memberModal) {
+  memberButton.addEventListener("click", () => {
+    if (loginModal) loginModal.classList.remove("show");
+    memberModal.classList.add("show");
+  });
+}
+
+if (closeMemberButton && memberModal) {
+  closeMemberButton.addEventListener("click", () => {
+    memberModal.classList.remove("show");
+  });
+}
 const memberModal = document.getElementById("memberModal");
 const memberOpen = document.getElementById("memberOpen");
 const closeMemberModal = document.getElementById("closeMemberModal");
