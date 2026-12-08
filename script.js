@@ -4,7 +4,6 @@
 
 const SUPABASE_URL = "https://tfxfduvfwoglpbyaggqb.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Ne9PVPScIdcJ_ZPl1QPozA_6TA4MwPj";
-```js
 const $ = (selector) => document.querySelector(selector);
 
 const setText = (id, value) => {
