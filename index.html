@@ -18,7 +18,33 @@
 </div><p class="fine">Payments are not enabled in this preview. Razorpay checkout and server-side payment verification must be configured before accepting subscriptions.</p></section>
 <section class="disclaimer"><b>Risk disclosure</b><p>Trading in derivatives and commodities involves substantial risk. Losses are possible, and past performance does not guarantee future results. No profit, accuracy or loss-recovery outcome is guaranteed. Calls are educational/informational and are not individualized investment advice. Review applicable regulatory requirements before publishing or selling trading calls.</p></section>
 </main><footer><span>© <span id="year"></span> Profit Pulse Trader</span><span>Built for transparent trade records</span></footer>
-<div class="modal" id="loginModal"><div class="modal-box"><button class="x" id="closeModal">×</button><p class="eyebrow">MEMBER ACCESS</p><h2>Sign in</h2><p class="muted">Authentication will be connected to the secure membership backend.</p><label>Email<input type="email" placeholder="you@example.com" disabled></label><label>Password<input type="password" placeholder="••••••••" disabled></label><button class="btn" disabled>Login (setup pending)</button><p class="fine">This is a design preview. No credentials are collected.</p></div></div>
+  <div class="modal" id="loginModal">
+  <div class="modal-box">
+    <button class="x" id="closeModal">×</button>
+
+    <p class="eyebrow">MEMBER ACCESS</p>
+    <h2>Admin Sign in</h2>
+    <p class="muted">Sign in to access your Profit Pulse dashboard.</p>
+
+    <label>Email
+      <input type="email" id="adminEmail" placeholder="Enter your email">
+    </label>
+
+    <label>Password
+      <input type="password" id="adminPassword" placeholder="Enter your password">
+    </label>
+
+    <button class="btn" type="button"
+      onclick="adminLogin(
+        document.getElementById('adminEmail').value,
+        document.getElementById('adminPassword').value
+      )">
+      Login
+    </button>
+
+    <p class="fine">Secure administrator access.</p>
+  </div>
+</div>
 <script src="script.js"></script>
 
 </body></html>
