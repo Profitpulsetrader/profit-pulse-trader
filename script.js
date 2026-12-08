@@ -113,3 +113,34 @@ async function startApp() {
 }
 
 startApp();
+
+async function adminLogin(email, password) {
+  try {
+    const client = await loadSupabase();
+
+    const { data, error } = await client.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) throw error;
+
+    const { data: admin, error: adminError } = await client
+      .from("admin_users")
+      .select("user_id")
+      .eq("user_id", data.user.id)
+      .maybeSingle();
+
+    if (adminError) throw adminError;
+
+    if (!admin) {
+      await client.auth.signOut();
+      throw new Error("Admin access not authorized.");
+    }
+
+    alert("Admin login successful!");
+
+  } catch (error) {
+    alert(error.message || "Login failed");
+  }
+}
