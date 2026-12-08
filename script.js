@@ -139,8 +139,24 @@ async function adminLogin(email, password) {
     }
 
     alert("Admin login successful!");
-
   } catch (error) {
     alert(error.message || "Login failed");
   }
 }
+document.addEventListener("DOMContentLoaded", () => {
+  const loginButton = document.getElementById("loginOpen");
+  const loginModal = document.getElementById("loginModal");
+  const closeButton = document.getElementById("closeModal");
+
+  if (loginButton && loginModal) {
+    loginButton.addEventListener("click", () => {
+      loginModal.classList.add("show");
+    });
+  }
+
+  if (closeButton && loginModal) {
+    closeButton.addEventListener("click", () => {
+      loginModal.classList.remove("show");
+    });
+  }
+});
