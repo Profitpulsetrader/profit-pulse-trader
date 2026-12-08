@@ -132,7 +132,11 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#closeModal")?.addEventListener("click", () => {
     loginModal?.classList.remove("show");
   });
-
+  // Admin Login button opens Admin popup
+  $("#adminOpen")?.addEventListener("click", () => {
+    memberModal?.classList.remove("show");
+    loginModal?.classList.add("show");
+  });
   // Both Member Login buttons open the member popup
   ["loginOpen", "memberOpen"].forEach(id => {
     document.getElementById(id)?.addEventListener("click", () => {
