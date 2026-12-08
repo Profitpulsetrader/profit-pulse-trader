@@ -98,7 +98,7 @@ async function adminLogin(email, password) {
     }
 
     alert("Admin login successful.");
-  } catch (error) {
+ document.getElementById("loginModal")?.classList.remove("show");} catch (error) {
     alert(error.message || "Admin login failed.");
   }
 }
