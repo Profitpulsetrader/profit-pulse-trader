@@ -4,7 +4,7 @@
 
 const SUPABASE_URL = "https://tfxfduvfwoglpbyaggqb.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Ne9PVPScIdcJ_ZPl1QPozA_6TA4MwPj";
-
+```js
 const $ = (selector) => document.querySelector(selector);
 
 const setText = (id, value) => {
@@ -29,35 +29,22 @@ async function loadSupabase() {
   );
 }
 
-function showError(message) {
-  console.error("Profit Pulse:", message);
-}
-
 async function loadPublicPerformance(client) {
   const { data, error } = await client.rpc("get_public_performance");
 
   if (error) {
-    showError(error.message);
+    console.error(error.message);
     return;
   }
 
   const rows = data || [];
-  const totalTrades = rows.reduce(
-    (sum, row) => sum + Number(row.closed_trades || 0), 0
-  );
-  const wins = rows.reduce(
-    (sum, row) => sum + Number(row.wins || 0), 0
-  );
-  const losses = rows.reduce(
-    (sum, row) => sum + Number(row.losses || 0), 0
-  );
+  const trades = rows.reduce((s, r) => s + Number(r.closed_trades || 0), 0);
+  const wins = rows.reduce((s, r) => s + Number(r.wins || 0), 0);
+  const losses = rows.reduce((s, r) => s + Number(r.losses || 0), 0);
+  const rate = trades ? ((wins / trades) * 100).toFixed(1) + "%" : "—";
 
-  const winRate = totalTrades
-    ? ((wins / totalTrades) * 100).toFixed(1) + "%"
-    : "—";
-
-  ["pubTrades", "sTrades"].forEach(id => setText(id, totalTrades));
-  ["pubWin", "sWin"].forEach(id => setText(id, winRate));
+  ["pubTrades", "sTrades"].forEach(id => setText(id, trades));
+  ["pubWin", "sWin"].forEach(id => setText(id, rate));
   ["pubWins", "sWins"].forEach(id => setText(id, wins));
   ["pubLosses", "sLosses"].forEach(id => setText(id, losses));
 
@@ -74,15 +61,14 @@ async function loadPublicPerformance(client) {
 
   rows.forEach(row => {
     const tr = document.createElement("tr");
-    const values = [
+
+    [
       row.month || "",
       row.closed_trades ?? 0,
       row.wins ?? 0,
       row.losses ?? 0,
-      (Number(row.win_rate || 0)).toFixed(1) + "%"
-    ];
-
-    values.forEach(value => {
+      Number(row.win_rate || 0).toFixed(1) + "%"
+    ].forEach(value => {
       const td = document.createElement("td");
       td.textContent = value;
       tr.appendChild(td);
@@ -92,37 +78,10 @@ async function loadPublicPerformance(client) {
   });
 }
 
-async function startApp() {
-  const year = $("#year");
-  if (year) year.textContent = new Date().getFullYear();
-
-  if (
-    SUPABASE_URL.includes("PASTE_") ||
-    SUPABASE_PUBLISHABLE_KEY.includes("PASTE_")
-  ) {
-    showError("Add your Supabase Project URL and Publishable Key.");
-    return;
-  }
-
-  try {
-    const client = await loadSupabase();
-    await loadPublicPerformance(client);
-  } catch (error) {
-    showError(error.message || "Could not connect to Supabase.");
-  }
-}
-
-startApp();
-
 async function adminLogin(email, password) {
   try {
     const client = await loadSupabase();
-
-    const { data, error } = await client.auth.signInWithPassword({
-      email,
-      password
-    });
-
+    const { data, error } = await client.auth.signInWithPassword({ email, password });
     if (error) throw error;
 
     const { data: admin, error: adminError } = await client
@@ -133,56 +92,75 @@ async function adminLogin(email, password) {
 
     if (adminError) throw adminError;
 
-    document.addEventListener("DOMContentLoaded", () => {
-  const loginButtons = [
-    document.getElementById("loginOpen"),
-    document.getElementById("memberOpen")
-  ];
-  const loginModal = document.getElementById("loginModal");
-  const closeButton = document.getElementById("closeModal");
-
-  loginButtons.forEach(button => {
-    if (button && loginModal) {
-      button.addEventListener("click", () => {
-        loginModal.classList.add("show");
-      });
+    if (!admin) {
+      await client.auth.signOut();
+      alert("Admin access denied.");
+      return;
     }
-  });
 
-  if (closeButton && loginModal) {
-    closeButton.addEventListener("click", () => {
-      loginModal.classList.remove("show");
-    });
+    alert("Admin login successful.");
+  } catch (error) {
+    alert(error.message || "Admin login failed.");
   }
+}
+
+async function memberLogin() {
+  try {
+    const email = $("#memberEmail")?.value.trim();
+    const password = $("#memberPassword")?.value;
+
+    if (!email || !password) {
+      alert("Enter your email and password.");
+      return;
+    }
+
+    const client = await loadSupabase();
+    const { error } = await client.auth.signInWithPassword({ email, password });
+
+    if (error) throw error;
+
+    alert("Login successful. Subscription access verification is the next step.");
+  } catch (error) {
+    alert(error.message || "Member login failed.");
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const loginModal = $("#loginModal");
+  const memberModal = $("#memberModal");
+
+  // Admin popup
+  $("#closeModal")?.addEventListener("click", () => {
+    loginModal?.classList.remove("show");
+  });
+
+  // Both Member Login buttons open the member popup
+  ["loginOpen", "memberOpen"].forEach(id => {
+    document.getElementById(id)?.addEventListener("click", () => {
+      loginModal?.classList.remove("show");
+      memberModal?.classList.add("show");
+    });
+  });
+
+  // Close member popup
+  $("#closeMemberModal")?.addEventListener("click", () => {
+    memberModal?.classList.remove("show");
+  });
+
+  // Member login
+  $("#memberLoginBtn")?.addEventListener("click", memberLogin);
+
+  // Close popup when clicking outside
+  [loginModal, memberModal].forEach(modal => {
+    modal?.addEventListener("click", event => {
+      if (event.target === modal) modal.classList.remove("show");
+    });
+  });
+
+  const year = $("#year");
+  if (year) year.textContent = new Date().getFullYear();
+
+  loadSupabase()
+    .then(client => loadPublicPerformance(client))
+    .catch(error => console.error("Supabase:", error.message));
 });
-    const memberModal = document.getElementById("memberModal");
-const memberButton = document.getElementById("memberOpen");
-const closeMemberButton = document.getElementById("closeMemberModal");
-
-if (memberButton && memberModal) {
-  memberButton.addEventListener("click", () => {
-    if (loginModal) loginModal.classList.remove("show");
-    memberModal.classList.add("show");
-  });
-}
-
-if (closeMemberButton && memberModal) {
-  closeMemberButton.addEventListener("click", () => {
-    memberModal.classList.remove("show");
-  });
-}
-const memberModal = document.getElementById("memberModal");
-const memberOpen = document.getElementById("memberOpen");
-const closeMemberModal = document.getElementById("closeMemberModal");
-
-if (memberOpen && memberModal) {
-  memberOpen.addEventListener("click", () => {
-    memberModal.classList.add("show");
-  });
-}
-
-if (closeMemberModal && memberModal) {
-  closeMemberModal.addEventListener("click", () => {
-    memberModal.classList.remove("show");
-  });
-}
