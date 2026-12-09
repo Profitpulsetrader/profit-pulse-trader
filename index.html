@@ -45,6 +45,68 @@
     <p class="fine">Secure administrator access.</p>
   </div>
 </div>
+
+<!-- ADMIN DASHBOARD -->
+<section id="adminDashboard" class="admin-dashboard" style="display:none;">
+  <div class="section-head">
+    <p class="eyebrow">PROFIT PULSE TRADER</p>
+    <h2>Admin Dashboard</h2>
+    <p class="muted">Manage trades, members and performance.</p>
+  </div>
+
+  <div class="dashboard-grid">
+    <div class="card">
+      <p class="muted">Total Trades</p>
+      <h2 id="adminTotalTrades">0</h2>
+    </div>
+    <div class="card">
+      <p class="muted">Active Members</p>
+      <h2 id="adminActiveMembers">0</h2>
+    </div>
+    <div class="card">
+      <p class="muted">Today's P&L</p>
+      <h2 id="adminTodayPnL">₹0</h2>
+    </div>
+    <div class="card">
+      <p class="muted">Monthly P&L</p>
+      <h2 id="adminMonthlyPnL">₹0</h2>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Trade Management</h3>
+    <p class="muted">Add and manage your trading calls.</p>
+    <div class="dashboard-actions">
+      <button class="btn" id="addTradeBtn" type="button">Add New Trade</button>
+      <button class="btn" id="viewTradesBtn" type="button">View Trades</button>
+    </div>
+    <div id="adminTradeArea"></div>
+  </div>
+
+  <div class="card">
+    <h3>Members & Subscriptions</h3>
+    <p class="muted">Manage premium members and subscription status.</p>
+    <button class="btn" id="manageMembersBtn" type="button">Manage Members</button>
+    <div id="adminMembersArea"></div>
+  </div>
+
+  <div class="card">
+    <h3>Telegram & Notifications</h3>
+    <p class="muted">Trade updates, target alerts, booking and exit notifications.</p>
+    <div id="telegramStatus">Telegram integration: Not connected</div>
+    <div id="adminNotificationArea"></div>
+  </div>
+
+  <div class="card">
+    <h3>Performance Reports</h3>
+    <p class="muted">Review weekly and monthly trading performance.</p>
+    <div id="adminReportsArea"></div>
+  </div>
+
+  <button class="btn" id="adminLogoutBtn" type="button">Logout</button>
+</section>
+<!-- END ADMIN DASHBOARD -->
+
   <div class="modal" id="memberModal">
   <div class="modal-box">
     <button class="x" id="closeMemberModal">×</button>
