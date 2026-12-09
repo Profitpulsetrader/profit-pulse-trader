@@ -128,7 +128,21 @@ async function memberLogin() {
 document.addEventListener("DOMContentLoaded", () => {
   const loginModal = $("#loginModal");
   const memberModal = $("#memberModal");
+  // Admin Logout
+  $("#adminLogoutBtn")?.addEventListener("click", async () => {
+    try {
+      const client = await loadSupabase();
+      const { error } = await client.auth.signOut();
 
+      if (error) throw error;
+
+      $("#adminDashboard")?.style.setProperty("display", "none");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      alert("Admin logged out successfully.");
+    } catch (error) {
+      alert(error.message || "Logout failed.");
+    }
+  });
   // Admin popup
   $("#closeModal")?.addEventListener("click", () => {
     loginModal?.classList.remove("show");
