@@ -97,7 +97,8 @@ async function adminLogin(email, password) {
       return;
     }
 
-    alert("Admin login successful.");
+ document.getElementById("adminDashboard")?.style.setProperty("display", "block");
+document.getElementById("adminDashboard")?.scrollIntoView({ behavior: "smooth" });
  document.getElementById("loginModal")?.classList.remove("show");} catch (error) {
     alert(error.message || "Admin login failed.");
   }
