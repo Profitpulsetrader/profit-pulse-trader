@@ -823,8 +823,12 @@ async function memberLogin() {
   const open = dropdown.classList.toggle("show");
   trigger.setAttribute("aria-expanded", String(open));
 });
-
-document.addEventListener("click", (event) => {
+document.addEventListener("pointerdown", (event) => {
+  if (!profile.contains(event.target)) {
+    dropdown.classList.remove("show");
+    trigger.setAttribute("aria-expanded", "false");
+  }
+}, true);
   if (!profile.contains(event.target)) {
     dropdown.classList.remove("show");
     trigger.setAttribute("aria-expanded", "false");
