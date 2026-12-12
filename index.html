@@ -1,27 +1,210 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Profit Pulse Trader | Trading Dashboard</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="top"><a class="brand" href="#"><span class="logo">PP</span><span>PROFIT PULSE <b>TRADER</b><small>DISCIPLINE • DATA • EXECUTION</small></span></a><nav><a href="#performance">Performance</a><a href="#plans">Membership</a><a href="#live">Live Calls</a><button class="outline" id="loginOpen">Member Login</button><button class="outline" id="adminOpen">Admin Login</button></nav></header>
+
+<header class="top">
+  <a class="brand" href="#">
+    <span class="logo">PP</span>
+    <span>PROFIT PULSE <b>TRADER</b>
+      <small>DISCIPLINE • DATA • EXECUTION</small>
+    </span>
+  </a>
+  <nav>
+    <a href="#performance">Performance</a>
+    <a href="#plans">Membership</a>
+    <a href="#live">Live Calls</a>
+    <button class="outline" id="loginOpen">Member Login</button>
+    <button class="outline" id="adminOpen">Admin Login</button>
+  </nav>
+</header>
+
 <main>
-<section class="hero"><div><p class="eyebrow">TRADING PERFORMANCE & MEMBERSHIP</p><h1>Trade with a plan.<br><em>Track every result.</em></h1><p class="lead">Structured intraday options and commodity calls, clear levels, and transparent performance records.</p><div class="actions"><a class="btn" href="#plans">Explore Membership</a><a class="textlink" href="#performance">View performance ↓</a></div><p class="note">Public visitors see verified summary statistics. Full trade-by-trade records are reserved for active members.</p></div><div class="hero-card"><div class="card-head"><span>PERFORMANCE SNAPSHOT</span><span class="live-dot">● DEMO DATA</span></div><div class="metric-grid"><div><small>Total closed trades</small><strong id="pubTrades">0</strong></div><div><small>Win rate</small><strong id="pubWin">—</strong></div><div><small>Winning trades</small><strong id="pubWins">0</strong></div><div><small>Losing trades</small><strong id="pubLosses">0</strong></div></div><p class="fine">Illustrative preview only. Live metrics will populate from recorded, closed trades.</p></div></section>
-<section class="section" id="performance"><div class="section-title"><div><p class="eyebrow">TRANSPARENT TRACK RECORD</p><h2>Performance overview</h2></div><span class="pill">PUBLIC SUMMARY</span></div><div class="stats"><article><small>Closed trades</small><b id="sTrades">0</b></article><article><small>Win rate</small><b id="sWin">—</b></article><article><small>Wins</small><b class="green" id="sWins">0</b></article><article><small>Losses</small><b class="red" id="sLosses">0</b></article></div><div class="panel"><div class="panel-head"><div><h3>Monthly performance</h3><p>Summary only — detailed trade rows require member access.</p></div><select id="monthFilter"><option value="all">All months</option></select></div><div class="table-wrap"><table><thead><tr><th>Month</th><th>Closed trades</th><th>Wins</th><th>Losses</th><th>Win rate</th></tr></thead><tbody id="monthlyRows"><tr><td colspan="5" class="empty">No published performance data yet.</td></tr></tbody></table></div></div></section>
-<section class="section" id="live"><div class="section-title"><div><p class="eyebrow">MEMBER AREA</p><h2>Live calls & full trade journal</h2></div><span class="pill gold">PREMIUM ACCESS</span></div><div class="locked panel"><div class="lock">⌑</div><div><h3>Full entry-to-exit details</h3><p>Active calls, entry price, stop loss, targets, exit / made high, timestamps and trade notes are visible after member sign-in.</p><button class="btn" id="memberOpen">Member Login</button></div></div><div class="panel preview-table"><div class="panel-head"><h3>What members can view</h3><span class="pill">FULL DETAIL</span></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Instrument</th><th>Segment</th><th>Entry</th><th>Stop loss</th><th>Targets</th><th>Exit / Made high</th><th>Result</th></tr></thead><tbody><tr><td colspan="8" class="empty">Sign in with an active membership to view the complete trade journal.</td></tr></tbody></table></div></div></section>
-<section class="section" id="plans"><div class="section-title"><div><p class="eyebrow">CHOOSE YOUR ACCESS</p><h2>Premium membership</h2><p class="muted">Quarterly plans include 10% off the equivalent three monthly payments.</p></div></div><div class="plans">
-<article class="plan"><h3>Only Options</h3><div class="price">₹3,500 <small>/ month</small></div><p class="quarter">Quarterly <b>₹9,450</b> <del>₹10,500</del></p><ul><li>Intraday options calls</li><li>Entry, stop loss & targets</li><li>Full trade performance journal</li></ul><button class="btn pay" data-plan="options-month">Choose monthly</button><button class="outline pay" data-plan="options-quarter">Choose quarterly</button></article>
-<article class="plan"><h3>Only Commodities</h3><div class="price">₹3,500 <small>/ month</small></div><p class="quarter">Quarterly <b>₹9,450</b> <del>₹10,500</del></p><ul><li>Commodity calls</li><li>Entry, stop loss & targets</li><li>Full trade performance journal</li></ul><button class="btn pay" data-plan="commodities-month">Choose monthly</button><button class="outline pay" data-plan="commodities-quarter">Choose quarterly</button></article>
-<article class="plan featured"><span class="ribbon">BEST VALUE</span><h3>Options + Commodities</h3><div class="price">₹6,500 <small>/ month</small></div><p class="quarter">Quarterly <b>₹17,550</b> <del>₹19,500</del></p><ul><li>Options + commodity calls</li><li>Entry, stop loss & targets</li><li>Full trade performance journal</li></ul><button class="btn pay" data-plan="combo-month">Choose monthly</button><button class="outline pay" data-plan="combo-quarter">Choose quarterly</button></article>
-</div><p class="fine">Payments are not enabled in this preview. Razorpay checkout and server-side payment verification must be configured before accepting subscriptions.</p></section>
-<section class="disclaimer"><b>Risk disclosure</b><p>Trading in derivatives and commodities involves substantial risk. Losses are possible, and past performance does not guarantee future results. No profit, accuracy or loss-recovery outcome is guaranteed. Calls are educational/informational and are not individualized investment advice. Review applicable regulatory requirements before publishing or selling trading calls.</p></section>
-</main><footer><span>© <span id="year"></span> Profit Pulse Trader</span><span>Built for transparent trade records</span></footer>
-  <div class="modal" id="loginModal">
+
+<section class="hero">
+  <div>
+    <p class="eyebrow">TRADING PERFORMANCE & MEMBERSHIP</p>
+    <h1>Trade with a plan.<br><em>Track every result.</em></h1>
+    <p class="lead">Structured intraday options and commodity calls, clear levels, and transparent performance records.</p>
+    <div class="actions">
+      <a class="btn" href="#plans">Explore Membership</a>
+      <a class="textlink" href="#performance">View performance ↓</a>
+    </div>
+    <p class="note">Public visitors see verified summary statistics. Full trade-by-trade records are reserved for active members.</p>
+  </div>
+
+  <div class="hero-card">
+    <div class="card-head">
+      <span>PERFORMANCE SNAPSHOT</span>
+      <span class="live-dot">● DEMO DATA</span>
+    </div>
+    <div class="metric-grid">
+      <div><small>Total closed trades</small><strong id="pubTrades">0</strong></div>
+      <div><small>Win rate</small><strong id="pubWin">—</strong></div>
+      <div><small>Winning trades</small><strong id="pubWins">0</strong></div>
+      <div><small>Losing trades</small><strong id="pubLosses">0</strong></div>
+    </div>
+    <p class="fine">Illustrative preview only. Live metrics will populate from recorded, closed trades.</p>
+  </div>
+</section>
+
+<section class="section" id="performance">
+  <div class="section-title">
+    <div>
+      <p class="eyebrow">TRANSPARENT TRACK RECORD</p>
+      <h2>Performance overview</h2>
+    </div>
+    <span class="pill">PUBLIC SUMMARY</span>
+  </div>
+
+  <div class="stats">
+    <article><small>Closed trades</small><b id="sTrades">0</b></article>
+    <article><small>Win rate</small><b id="sWin">—</b></article>
+    <article><small>Wins</small><b class="green" id="sWins">0</b></article>
+    <article><small>Losses</small><b class="red" id="sLosses">0</b></article>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h3>Monthly performance</h3>
+        <p>Summary only — detailed trade rows require member access.</p>
+      </div>
+      <select id="monthFilter">
+        <option value="all">All months</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Month</th><th>Closed trades</th><th>Wins</th>
+            <th>Losses</th><th>Win rate</th>
+          </tr>
+        </thead>
+        <tbody id="monthlyRows">
+          <tr><td colspan="5" class="empty">No published performance data yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="live">
+  <div class="section-title">
+    <div>
+      <p class="eyebrow">MEMBER AREA</p>
+      <h2>Live calls & full trade journal</h2>
+    </div>
+    <span class="pill gold">PREMIUM ACCESS</span>
+  </div>
+
+  <div class="locked panel">
+    <div class="lock">⌑</div>
+    <div>
+      <h3>Full entry-to-exit details</h3>
+      <p>Active calls, entry price, stop loss, targets, exit / made high, timestamps and trade notes are visible after member sign-in.</p>
+      <button class="btn" id="memberOpen">Member Login</button>
+    </div>
+  </div>
+
+  <div class="panel preview-table">
+    <div class="panel-head">
+      <h3>What members can view</h3>
+      <span class="pill">FULL DETAIL</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th><th>Instrument</th><th>Segment</th>
+            <th>Entry</th><th>Stop loss</th><th>Targets</th>
+            <th>Exit / Made high</th><th>Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="8" class="empty">Sign in with an active membership to view the complete trade journal.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="plans">
+  <div class="section-title">
+    <div>
+      <p class="eyebrow">CHOOSE YOUR ACCESS</p>
+      <h2>Premium membership</h2>
+      <p class="muted">Quarterly plans include 10% off the equivalent three monthly payments.</p>
+    </div>
+  </div>
+
+  <div class="plans">
+    <article class="plan">
+      <h3>Only Options</h3>
+      <div class="price">₹3,500 <small>/ month</small></div>
+      <p class="quarter">Quarterly <b>₹9,450</b> <del>₹10,500</del></p>
+      <ul>
+        <li>Intraday options calls</li>
+        <li>Entry, stop loss & targets</li>
+        <li>Full trade performance journal</li>
+      </ul>
+      <button class="btn pay" data-plan="options-month">Choose monthly</button>
+      <button class="outline pay" data-plan="options-quarter">Choose quarterly</button>
+    </article>
+
+    <article class="plan">
+      <h3>Only Commodities</h3>
+      <div class="price">₹3,500 <small>/ month</small></div>
+      <p class="quarter">Quarterly <b>₹9,450</b> <del>₹10,500</del></p>
+      <ul>
+        <li>Commodity calls</li>
+        <li>Entry, stop loss & targets</li>
+        <li>Full trade performance journal</li>
+      </ul>
+      <button class="btn pay" data-plan="commodities-month">Choose monthly</button>
+      <button class="outline pay" data-plan="commodities-quarter">Choose quarterly</button>
+    </article>
+
+    <article class="plan featured">
+      <span class="ribbon">BEST VALUE</span>
+      <h3>Options + Commodities</h3>
+      <div class="price">₹6,500 <small>/ month</small></div>
+      <p class="quarter">Quarterly <b>₹17,550</b> <del>₹19,500</del></p>
+      <ul>
+        <li>Options + commodity calls</li>
+        <li>Entry, stop loss & targets</li>
+        <li>Full trade performance journal</li>
+      </ul>
+      <button class="btn pay" data-plan="combo-month">Choose monthly</button>
+      <button class="outline pay" data-plan="combo-quarter">Choose quarterly</button>
+    </article>
+  </div>
+
+  <p class="fine">Payments are not enabled in this preview. Razorpay checkout and server-side payment verification must be configured before accepting subscriptions.</p>
+</section>
+
+<section class="disclaimer">
+  <b>Risk disclosure</b>
+  <p>Trading in derivatives and commodities involves substantial risk. Losses are possible, and past performance does not guarantee future results. No profit, accuracy or loss-recovery outcome is guaranteed. Calls are educational/informational and are not individualized investment advice. Review applicable regulatory requirements before publishing or selling trading calls.</p>
+</section>
+
+</main>
+
+<footer>
+  <span>© <span id="year"></span> Profit Pulse Trader</span>
+  <span>Built for transparent trade records</span>
+</footer>
+
+<!-- ADMIN LOGIN -->
+<div class="modal" id="loginModal">
   <div class="modal-box">
     <button class="x" id="closeModal">×</button>
-
     <p class="eyebrow">MEMBER ACCESS</p>
     <h2>Admin Sign in</h2>
     <p class="muted">Sign in to access your Profit Pulse dashboard.</p>
@@ -31,7 +214,10 @@
     </label>
 
     <label>Password
-      <input type="password" id="adminPassword" placeholder="Enter your password">
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input type="password" id="adminPassword" placeholder="Enter your password" style="flex:1;">
+        <button class="outline" type="button" data-toggle-password="adminPassword">👁</button>
+      </div>
     </label>
 
     <button class="btn" type="button"
@@ -55,22 +241,10 @@
   </div>
 
   <div class="dashboard-grid">
-    <div class="card">
-      <p class="muted">Total Trades</p>
-      <h2 id="adminTotalTrades">0</h2>
-    </div>
-    <div class="card">
-      <p class="muted">Active Members</p>
-      <h2 id="adminActiveMembers">0</h2>
-    </div>
-    <div class="card">
-      <p class="muted">Today's P&L</p>
-      <h2 id="adminTodayPnL">₹0</h2>
-    </div>
-    <div class="card">
-      <p class="muted">Monthly P&L</p>
-      <h2 id="adminMonthlyPnL">₹0</h2>
-    </div>
+    <div class="card"><p class="muted">Total Trades</p><h2 id="adminTotalTrades">0</h2></div>
+    <div class="card"><p class="muted">Active Members</p><h2 id="adminActiveMembers">0</h2></div>
+    <div class="card"><p class="muted">Today's P&L</p><h2 id="adminTodayPnL">₹0</h2></div>
+    <div class="card"><p class="muted">Monthly P&L</p><h2 id="adminMonthlyPnL">₹0</h2></div>
   </div>
 
   <div class="card">
@@ -105,12 +279,11 @@
 
   <button class="btn" id="adminLogoutBtn" type="button">Logout</button>
 </section>
-<!-- END ADMIN DASHBOARD -->
 
-  <div class="modal" id="memberModal">
+<!-- MEMBER LOGIN -->
+<div class="modal" id="memberModal">
   <div class="modal-box">
     <button class="x" id="closeMemberModal">×</button>
-
     <p class="eyebrow">MEMBER ACCESS</p>
     <h2>Member Sign in</h2>
     <p class="muted">Sign in to access your Premium dashboard.</p>
@@ -120,14 +293,212 @@
     </label>
 
     <label>Password
-      <input type="password" id="memberPassword" placeholder="Enter your password">
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input type="password" id="memberPassword" placeholder="Enter your password" style="flex:1;">
+        <button class="outline" type="button" data-toggle-password="memberPassword">👁</button>
+      </div>
     </label>
 
-    <button class="btn" type="button" id="memberLoginBtn">
-      Login
+    <button class="textlink" type="button" id="forgotPasswordBtn" style="margin:10px 0;">
+      Forgot password?
     </button>
+
+    <button class="btn" type="button" id="memberLoginBtn">Login</button>
   </div>
 </div>
+
+<!-- PASSWORD RECOVERY -->
+<div class="modal" id="recoveryModal">
+  <div class="modal-box">
+    <button class="x" id="closeRecoveryModal" type="button">×</button>
+
+    <p class="eyebrow">ACCOUNT SECURITY</p>
+    <h2 id="recoveryTitle">Reset password</h2>
+    <p class="muted" id="recoveryMessage">Enter your account email to receive a secure password reset link.</p>
+
+    <div id="recoveryRequestForm">
+      <label>Email
+        <input type="email" id="recoveryEmail" placeholder="Enter your registered email">
+      </label>
+      <button class="btn" type="button" id="sendRecoveryBtn">Send reset link</button>
+    </div>
+
+    <div id="recoveryUpdateForm" style="display:none;">
+      <label>New password
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="password" id="newPassword" placeholder="Enter new password" style="flex:1;">
+          <button class="outline" type="button" data-toggle-password="newPassword">👁</button>
+        </div>
+      </label>
+
+      <label>Confirm new password
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="password" id="confirmNewPassword" placeholder="Confirm new password" style="flex:1;">
+          <button class="outline" type="button" data-toggle-password="confirmNewPassword">👁</button>
+        </div>
+      </label>
+
+      <button class="btn" type="button" id="updatePasswordBtn">Update password</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN WEBSITE SCRIPT -->
 <script src="script.js"></script>
 
-</body></html>
+<!-- PASSWORD RECOVERY SCRIPT -->
+<script>
+(() => {
+  const $ = (selector) => document.querySelector(selector);
+  const recoveryModal = $("#recoveryModal");
+
+  const showRecovery = (updateMode = false) => {
+    if (!recoveryModal) return;
+
+    $("#recoveryRequestForm").style.display = updateMode ? "none" : "block";
+    $("#recoveryUpdateForm").style.display = updateMode ? "block" : "none";
+
+    $("#recoveryTitle").textContent = updateMode
+      ? "Set a new password"
+      : "Reset password";
+
+    $("#recoveryMessage").textContent = updateMode
+      ? "Choose a new password for your Profit Pulse Trader account."
+      : "Enter your account email to receive a secure password reset link.";
+
+    recoveryModal.classList.add("show");
+  };
+
+  // SHOW / HIDE PASSWORD
+  document.querySelectorAll("[data-toggle-password]").forEach(button => {
+    button.addEventListener("click", () => {
+      const input = document.getElementById(button.dataset.togglePassword);
+      if (!input) return;
+
+      const visible = input.type === "password";
+      input.type = visible ? "text" : "password";
+      button.textContent = visible ? "🙈" : "👁";
+
+      button.setAttribute(
+        "aria-label",
+        visible ? "Hide password" : "Show password"
+      );
+    });
+  });
+
+  // FORGOT PASSWORD
+  $("#forgotPasswordBtn")?.addEventListener("click", () => {
+    $("#recoveryEmail").value = $("#memberEmail").value.trim();
+    showRecovery(false);
+  });
+
+  $("#closeRecoveryModal")?.addEventListener("click", () => {
+    recoveryModal.classList.remove("show");
+  });
+
+  // SEND RESET EMAIL
+  $("#sendRecoveryBtn")?.addEventListener("click", async () => {
+    const email = $("#recoveryEmail").value.trim();
+
+    if (!email) {
+      alert("Enter your registered email.");
+      return;
+    }
+
+    try {
+      const client = await loadSupabase();
+
+      const redirectTo =
+        window.location.origin + window.location.pathname;
+
+      const { error } = await client.auth.resetPasswordForEmail(
+        email,
+        { redirectTo }
+      );
+
+      if (error) throw error;
+
+      $("#recoveryMessage").textContent =
+        "Reset link sent. Open the email on this device and tap the link. If it does not arrive, check Spam.";
+
+      $("#recoveryRequestForm").style.display = "none";
+
+    } catch (error) {
+      alert(error.message || "Could not send password reset email.");
+    }
+  });
+
+  // UPDATE PASSWORD
+  $("#updatePasswordBtn")?.addEventListener("click", async () => {
+    const password = $("#newPassword").value;
+    const confirm = $("#confirmNewPassword").value;
+
+    if (password.length < 8) {
+      alert("Password must be at least 8 characters.");
+      return;
+    }
+
+    if (password !== confirm) {
+      alert("Passwords do not match.");
+      return;
+    }
+
+    try {
+      const client = await loadSupabase();
+
+      const { error } = await client.auth.updateUser({ password });
+
+      if (error) throw error;
+
+      alert("Password updated successfully. You can now log in.");
+
+      await client.auth.signOut();
+
+      recoveryModal.classList.remove("show");
+
+      history.replaceState(null, "", window.location.pathname);
+
+      $("#memberModal")?.classList.add("show");
+
+    } catch (error) {
+      alert(error.message || "Could not update password.");
+    }
+  });
+
+  // DETECT SUPABASE PASSWORD RECOVERY
+  const activateRecovery = () => showRecovery(true);
+
+  const initRecovery = async () => {
+    try {
+      const client = await loadSupabase();
+
+      client.auth.onAuthStateChange((event) => {
+        if (event === "PASSWORD_RECOVERY") {
+          activateRecovery();
+        }
+      });
+
+      if (window.location.hash.includes("type=recovery")) {
+        const { data } = await client.auth.getSession();
+
+        if (data?.session) {
+          activateRecovery();
+        }
+      }
+
+    } catch (error) {
+      console.error("Password recovery initialization failed:", error);
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initRecovery);
+  } else {
+    initRecovery();
+  }
+
+})();
+</script>
+
+</body>
+</html>
