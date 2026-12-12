@@ -362,7 +362,7 @@ async function memberLogin() {
 
     const client = await loadSupabase();
 
-    const { error } =
+    const { data, error } =
       await client.auth.signInWithPassword({
         email,
         password
@@ -370,15 +370,36 @@ async function memberLogin() {
 
     if (error) throw error;
 
-    alert(
-      "Login successful. Subscription access verification is the next step."
+    const response = await fetch(
+      "https://profit-pulse-trader-backend.onrender.com/member/access",
+      {
+        method: "GET",
+        headers: {
+          "Authorization": `Bearer ${data.session.access_token}`
+        }
+      }
     );
+
+    if (!response.ok) {
+      throw new Error("Subscription verification failed. Please try again.");
+    }
+
+    const result = await response.json();
+
+    if (!result.active) {
+      await client.auth.signOut();
+      alert("Your membership is inactive or expired. Please renew your subscription.");
+      return;
+    }
+
+    $("#memberModal")?.classList.remove("show");
+
+    alert("Premium access verified. Welcome!");
 
   } catch (error) {
     alert(error.message || "Member login failed.");
   }
 }
-
 // PAGE INITIALIZATION
 document.addEventListener("DOMContentLoaded", () => {
   const loginModal = $("#loginModal");
