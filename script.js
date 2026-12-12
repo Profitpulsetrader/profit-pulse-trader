@@ -815,20 +815,15 @@ async function memberLogin() {
       loginButton.replaceWith(profile);
 
       const trigger = profile.querySelector("#profileTrigger");
-      const dropdown = profile.querySelector("#profileDropdown");
+const dropdown = profile.querySelector("#profileDropdown");
 
-      trigger.addEventListener("click", (event) => {
+trigger.addEventListener("click", (event) => {
   event.stopPropagation();
-
   const open = dropdown.classList.toggle("show");
   trigger.setAttribute("aria-expanded", String(open));
 });
-document.addEventListener("pointerdown", (event) => {
-  if (!profile.contains(event.target)) {
-    dropdown.classList.remove("show");
-    trigger.setAttribute("aria-expanded", "false");
-  }
-}, true);
+
+document.addEventListener("click", (event) => {
   if (!profile.contains(event.target)) {
     dropdown.classList.remove("show");
     trigger.setAttribute("aria-expanded", "false");
@@ -841,9 +836,6 @@ document.addEventListener("keydown", (event) => {
     trigger.setAttribute("aria-expanded", "false");
   }
 });
-        const open = dropdown.classList.toggle("show");
-        trigger.setAttribute("aria-expanded", String(open));
-      });
 
       profile.querySelectorAll("[data-profile-action]")
         .forEach(button => {
