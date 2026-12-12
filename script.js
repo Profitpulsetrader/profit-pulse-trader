@@ -456,6 +456,152 @@ async function loadPremiumTradeJournal(panel, accessToken) {
 
   renderPremiumTradeJournal(panel, result.trades || []);
 }
+// MEMBER DASHBOARD HELPERS
+function isClosedTrade(trade) {
+  return String(trade.status || "").toLowerCase() === "closed";
+}
+
+function getTradeDate(trade) {
+  return new Date(
+    trade.trade_date || trade.updated_at || trade.created_at || ""
+  );
+}
+
+function getTradePnl(trade) {
+  const value = Number(trade.pnl);
+  return Number.isFinite(value) ? value : 0;
+}
+
+function getTradeSegment(trade) {
+  return String(trade.segment || "").toLowerCase();
+}
+
+function getMonday(date) {
+  const result = new Date(date);
+  result.setHours(0, 0, 0, 0);
+  const day = result.getDay();
+  result.setDate(result.getDate() - (day === 0 ? 6 : day - 1));
+  return result;
+}
+
+function renderMemberDashboard(panel, trades) {
+  const closed = trades.filter(isClosedTrade);
+  const active = trades.filter(trade => !isClosedTrade(trade));
+
+  const wins = closed.filter(trade =>
+    String(trade.outcome || "").toLowerCase() === "win"
+  );
+
+  const losses = closed.filter(trade =>
+    String(trade.outcome || "").toLowerCase() === "loss"
+  );
+
+  const totalPnl = closed.reduce(
+    (sum, trade) => sum + getTradePnl(trade), 0
+  );
+
+  const now = new Date();
+  const monday = getMonday(now);
+
+  const weeklyPnl = closed
+    .filter(trade => {
+      const date = getTradeDate(trade);
+      return !Number.isNaN(date.getTime()) &&
+        date >= monday && date <= now;
+    })
+    .reduce((sum, trade) => sum + getTradePnl(trade), 0);
+
+  const monthlyPnl = closed
+    .filter(trade => {
+      const date = getTradeDate(trade);
+      return !Number.isNaN(date.getTime()) &&
+        date.getMonth() === now.getMonth() &&
+        date.getFullYear() === now.getFullYear();
+    })
+    .reduce((sum, trade) => sum + getTradePnl(trade), 0);
+
+  const optionsPnl = closed
+    .filter(trade => /option|fo|f&o/.test(getTradeSegment(trade)))
+    .reduce((sum, trade) => sum + getTradePnl(trade), 0);
+
+  const commoditiesPnl = closed
+    .filter(trade => /commodity|mcx/.test(getTradeSegment(trade)))
+    .reduce((sum, trade) => sum + getTradePnl(trade), 0);
+
+  const winRate = closed.length
+    ? (wins.length / closed.length * 100).toFixed(1) + "%"
+    : "—";
+
+  const metrics = [
+    ["Overall Net P&L", formatINR(totalPnl)],
+    ["Closed Trades", closed.length],
+    ["Win Rate", winRate],
+    ["Active Calls", active.length],
+    ["Weekly P&L", formatINR(weeklyPnl)],
+    ["Monthly P&L", formatINR(monthlyPnl)],
+    ["Options P&L", formatINR(optionsPnl)],
+    ["Commodities P&L", formatINR(commoditiesPnl)],
+    ["Wins / Losses", `${wins.length} / ${losses.length}`]
+  ];
+
+  const grid = panel.querySelector("#memberMetrics");
+  if (!grid) return;
+
+  grid.replaceChildren();
+
+  metrics.forEach(([label, value]) => {
+    const card = document.createElement("article");
+    const small = document.createElement("small");
+    const strong = document.createElement("b");
+
+    small.textContent = label;
+    strong.textContent = value;
+
+    card.append(small, strong);
+    grid.appendChild(card);
+  });
+
+  const note = panel.querySelector("#memberTradeCount");
+  if (note) {
+    note.textContent =
+      `${trades.length} trades loaded · ${active.length} active · ${closed.length} closed`;
+  }
+}
+
+// LOAD ALL MEMBER JOURNAL PAGES
+async function loadMemberTrades(accessToken) {
+  const allTrades = [];
+  const pageSize = 100;
+  const maxTrades = 10000;
+
+  for (let offset = 0; offset < maxTrades; offset += pageSize) {
+    const response = await fetch(
+      `https://profit-pulse-trader-backend.onrender.com/member/trades?limit=${pageSize}&offset=${offset}`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${accessToken}`
+        }
+      }
+    );
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(
+        result.message ||
+        `Trade Journal request failed (${response.status}).`
+      );
+    }
+
+    const page = result.trades || [];
+    allTrades.push(...page);
+
+    if (page.length < pageSize) break;
+  }
+
+  return allTrades;
+}
 
 // MEMBER LOGIN
 async function memberLogin() {
@@ -515,19 +661,19 @@ async function memberLogin() {
     liveSection.querySelector(".locked")?.remove();
     liveSection.querySelector(".preview-table")?.remove();
 
-    // Prevent duplicate Premium Member panels on repeated logins.
     liveSection.querySelectorAll("[data-premium-member-panel]")
       .forEach(el => el.remove());
 
     const panel = document.createElement("div");
     panel.className = "panel";
     panel.dataset.premiumMemberPanel = "true";
+    panel.id = "memberAccount";
     panel.style.marginTop = "16px";
 
     panel.innerHTML = `
       <div class="panel-head">
         <div>
-          <p class="eyebrow">PREMIUM MEMBER</p>
+          <p class="eyebrow">PREMIUM MEMBER ACCOUNT</p>
           <h3>Welcome to Profit Pulse Trader</h3>
         </div>
         <span class="pill gold">ACTIVE</span>
@@ -552,56 +698,74 @@ async function memberLogin() {
         </article>
       </div>
 
-      <div class="panel-head" style="margin-top:24px;">
+      <div class="panel-head" style="margin-top:28px;">
         <div>
-          <p class="eyebrow">LIVE CALLS & FULL TRADE JOURNAL</p>
-          <h3>Premium Trade Journal</h3>
-          <p class="muted" id="premiumTradeCount">Loading trades...</p>
+          <p class="eyebrow">PERFORMANCE OVERVIEW</p>
+          <h3>Your Trading Dashboard</h3>
+          <p class="muted" id="memberTradeCount">
+            Loading performance...
+          </p>
         </div>
       </div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>SR NO.</th>
-              <th>TRADE DATE</th>
-              <th>TRADE</th>
-              <th>SEGMENT</th>
-              <th>EXPIRY</th>
-              <th>ENTRY</th>
-              <th>TGT 1</th>
-              <th>TGT 2</th>
-              <th>TGT 3</th>
-              <th>SL</th>
-              <th>MADE HIGH</th>
-              <th>EXIT PRICE</th>
-              <th>LOTS</th>
-              <th>QTY</th>
-              <th>PROFIT/LOSS</th>
-              <th>STATUS</th>
-              <th>OUTCOME</th>
-              <th>NOTES</th>
-            </tr>
-          </thead>
-
-          <tbody id="premiumTradeRows">
-            <tr>
-              <td colspan="18" class="empty">
-                Loading Premium Trade Journal...
-              </td>
-            </tr>
-          </tbody>
-        </table>
+      <div class="stats member-metrics" id="memberMetrics">
+        <article>
+          <small>Loading dashboard...</small>
+          <b>—</b>
+        </article>
       </div>
 
       <p class="muted" style="margin-top:12px;">
-        Your Premium access is verified. Trade details are loaded securely from the member API.
+        Realized P&L uses closed trades only.
+        Active calls are counted separately.
       </p>
 
-      <button class="btn" id="memberLogoutBtn" type="button">
-        Member Logout
-      </button>
+      <div id="premiumJournal" style="margin-top:32px;">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">LIVE CALLS & FULL TRADE JOURNAL</p>
+            <h3>Premium Trade Journal</h3>
+            <p class="muted" id="premiumTradeCount">
+              Loading trades...
+            </p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>SR NO.</th>
+                <th>TRADE DATE</th>
+                <th>TRADE</th>
+                <th>SEGMENT</th>
+                <th>EXPIRY</th>
+                <th>ENTRY</th>
+                <th>TGT 1</th>
+                <th>TGT 2</th>
+                <th>TGT 3</th>
+                <th>SL</th>
+                <th>MADE HIGH</th>
+                <th>EXIT PRICE</th>
+                <th>LOTS</th>
+                <th>QTY</th>
+                <th>PROFIT/LOSS</th>
+                <th>STATUS</th>
+                <th>OUTCOME</th>
+                <th>NOTES</th>
+              </tr>
+            </thead>
+
+            <tbody id="premiumTradeRows">
+              <tr>
+                <td colspan="18" class="empty">
+                  Loading Premium Trade Journal...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     `;
 
     liveSection.appendChild(panel);
@@ -619,22 +783,91 @@ async function memberLogin() {
 
     $("#memberModal")?.classList.remove("show");
 
-    panel.querySelector("#memberLogoutBtn")
-      ?.addEventListener("click", async () => {
-        const { error } = await client.auth.signOut();
+    // PROFILE MENU
+    const loginButton = document.getElementById("loginOpen");
 
-        if (error) {
-          alert(error.message);
-          return;
-        }
+    if (loginButton) {
+      const profile = document.createElement("div");
+      profile.className = "member-profile";
+      profile.id = "memberProfile";
 
-        window.location.reload();
+      profile.innerHTML = `
+        <button type="button" class="profile-trigger"
+          id="profileTrigger" aria-expanded="false">
+          <span class="profile-avatar">P</span>
+          <span>My Account</span>
+          <span aria-hidden="true">⌄</span>
+        </button>
+
+        <div class="profile-dropdown" id="profileDropdown">
+          <button type="button" data-profile-action="account">
+            My Account
+          </button>
+          <button type="button" data-profile-action="journal">
+            Premium Journal
+          </button>
+          <button type="button" data-profile-action="logout">
+            Logout
+          </button>
+        </div>
+      `;
+
+      loginButton.replaceWith(profile);
+
+      const trigger = profile.querySelector("#profileTrigger");
+      const dropdown = profile.querySelector("#profileDropdown");
+
+      trigger.addEventListener("click", () => {
+        const open = dropdown.classList.toggle("show");
+        trigger.setAttribute("aria-expanded", String(open));
       });
 
+      profile.querySelectorAll("[data-profile-action]")
+        .forEach(button => {
+          button.addEventListener("click", async () => {
+            const action = button.dataset.profileAction;
+
+            dropdown.classList.remove("show");
+            trigger.setAttribute("aria-expanded", "false");
+
+            if (action === "account") {
+              document.getElementById("memberAccount")
+                ?.scrollIntoView({
+                  behavior: "smooth",
+                  block: "start"
+                });
+            }
+
+            if (action === "journal") {
+              document.getElementById("premiumJournal")
+                ?.scrollIntoView({
+                  behavior: "smooth",
+                  block: "start"
+                });
+            }
+
+            if (action === "logout") {
+              const { error } = await client.auth.signOut();
+
+              if (error) {
+                alert(error.message);
+                return;
+              }
+
+              window.location.reload();
+            }
+          });
+        });
+    }
+
     try {
-      await loadPremiumTradeJournal(panel, accessToken);
+      const trades = await loadMemberTrades(accessToken);
+
+      renderMemberDashboard(panel, trades);
+      renderPremiumTradeJournal(panel, trades);
+
     } catch (journalError) {
-      console.error("Premium Trade Journal:", journalError);
+      console.error("Member dashboard:", journalError);
 
       const body = panel.querySelector("#premiumTradeRows");
 
@@ -647,15 +880,17 @@ async function memberLogin() {
         cell.colSpan = 18;
         cell.className = "empty";
         cell.textContent =
-          journalError.message ||
-          "Unable to load Premium Trade Journal.";
+          journalError.message || "Unable to load member trades.";
 
         row.appendChild(cell);
         body.appendChild(row);
       }
 
+      panel.querySelector("#memberTradeCount").textContent =
+        "Performance data could not be loaded.";
+
       alert(
-        "Premium access verified, but Trade Journal could not load: " +
+        "Premium access verified, but trade data could not load: " +
         journalError.message
       );
     }
@@ -666,7 +901,6 @@ async function memberLogin() {
     alert(error.message || "Member login failed.");
   }
 }
-
 // PAGE INITIALIZATION
 document.addEventListener("DOMContentLoaded", () => {
   const loginModal = $("#loginModal");
