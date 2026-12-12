@@ -289,16 +289,19 @@
     <p class="muted">Sign in to access your Premium dashboard.</p>
 
     <label>Email
-      <input type="email" id="memberEmail" placeholder="Enter your email">
+      <input type="email" id="memberEmail" placeholder="Enter your email" autocomplete="username">
     </label>
 
     <label>Password
       <div style="display:flex;gap:8px;align-items:center;">
-        <input type="password" id="memberPassword" placeholder="Enter your password" style="flex:1;">
+       <input type="password" id="memberPassword" placeholder="Enter your password" autocomplete="current-password">
         <button class="outline" type="button" data-toggle-password="memberPassword">👁</button>
       </div>
     </label>
-
+<label style="display:flex;align-items:center;gap:8px;">
+  <input type="checkbox" id="rememberMemberEmail">
+  Remember me
+</label>
     <button class="textlink" type="button" id="forgotPasswordBtn" style="margin:10px 0;">
       Forgot password?
     </button>
