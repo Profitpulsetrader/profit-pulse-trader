@@ -1,4 +1,3 @@
-
 // PROFIT PULSE TRADER
 // Supabase connection + public performance summary
 
@@ -349,6 +348,114 @@ async function adminLogin(email, password) {
   }
 }
 
+// PREMIUM TRADE JOURNAL RENDERING
+function formatJournalDate(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? String(value)
+    : date.toLocaleDateString("en-IN");
+}
+
+function formatJournalNumber(value) {
+  if (value === null || value === undefined || value === "") return "—";
+  const number = Number(value);
+  return Number.isFinite(number)
+    ? number.toLocaleString("en-IN", { maximumFractionDigits: 2 })
+    : String(value);
+}
+
+function renderPremiumTradeJournal(panel, trades) {
+  const body = panel.querySelector("#premiumTradeRows");
+  const count = panel.querySelector("#premiumTradeCount");
+  if (!body) return;
+
+  body.replaceChildren();
+  if (count) count.textContent = `${trades.length} trade(s) loaded`;
+
+  if (!trades.length) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 18;
+    cell.className = "empty";
+    cell.textContent = "No trades found yet. New Telegram trades will appear here.";
+    row.appendChild(cell);
+    body.appendChild(row);
+    return;
+  }
+
+  trades.forEach((trade, index) => {
+    const row = document.createElement("tr");
+
+    const values = [
+      index + 1,
+      formatJournalDate(trade.trade_date),
+      [trade.instrument, trade.strike_price, trade.option_type]
+        .filter(Boolean).join(" ") || "—",
+      trade.segment || "—",
+      trade.expiry_date ? formatJournalDate(trade.expiry_date) : "—",
+      formatJournalNumber(trade.entry_price),
+      formatJournalNumber(trade.target_1),
+      formatJournalNumber(trade.target_2),
+      formatJournalNumber(trade.target_3),
+      formatJournalNumber(trade.stop_loss),
+      formatJournalNumber(trade.made_high),
+      formatJournalNumber(trade.exit_price),
+      formatJournalNumber(trade.lots),
+      formatJournalNumber(trade.quantity),
+      formatINR(trade.pnl),
+      trade.status || "—",
+      trade.outcome || "—",
+      trade.notes || "—"
+    ];
+
+    values.forEach(value => {
+      const cell = document.createElement("td");
+      cell.textContent = String(value);
+      row.appendChild(cell);
+    });
+
+    body.appendChild(row);
+  });
+}
+
+async function loadPremiumTradeJournal(panel, accessToken) {
+  const body = panel.querySelector("#premiumTradeRows");
+
+  if (body) {
+    body.replaceChildren();
+
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+
+    cell.colSpan = 18;
+    cell.className = "empty";
+    cell.textContent = "Loading Premium Trade Journal...";
+
+    row.appendChild(cell);
+    body.appendChild(row);
+  }
+
+  const response = await fetch(
+    "https://profit-pulse-trader-backend.onrender.com/member/trades?limit=100&offset=0",
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${accessToken}`
+      }
+    }
+  );
+
+  const result = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(
+      result.message || `Trade Journal request failed (${response.status}).`
+    );
+  }
+
+  renderPremiumTradeJournal(panel, result.trades || []);
+}
 
 // MEMBER LOGIN
 async function memberLogin() {
@@ -368,21 +475,29 @@ async function memberLogin() {
 
     if (error) throw error;
 
+    const accessToken = data.session?.access_token;
+
+    if (!accessToken) {
+      throw new Error("Login session token not found.");
+    }
+
     const response = await fetch(
       "https://profit-pulse-trader-backend.onrender.com/member/access",
       {
         method: "GET",
         headers: {
-          Authorization: `Bearer ${data.session.access_token}`
+          Authorization: `Bearer ${accessToken}`
         }
       }
     );
 
-    if (!response.ok) {
-      throw new Error("Subscription verification failed.");
-    }
+    const result = await response.json().catch(() => ({}));
 
-    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(
+        result.message || "Subscription verification failed."
+      );
+    }
 
     if (!result.active) {
       await client.auth.signOut();
@@ -400,8 +515,13 @@ async function memberLogin() {
     liveSection.querySelector(".locked")?.remove();
     liveSection.querySelector(".preview-table")?.remove();
 
+    // Prevent duplicate Premium Member panels on repeated logins.
+    liveSection.querySelectorAll("[data-premium-member-panel]")
+      .forEach(el => el.remove());
+
     const panel = document.createElement("div");
     panel.className = "panel";
+    panel.dataset.premiumMemberPanel = "true";
     panel.style.marginTop = "16px";
 
     panel.innerHTML = `
@@ -412,6 +532,7 @@ async function memberLogin() {
         </div>
         <span class="pill gold">ACTIVE</span>
       </div>
+
       <div class="stats">
         <article>
           <small>Membership Plan</small>
@@ -430,9 +551,54 @@ async function memberLogin() {
           <b id="memberExpiry">—</b>
         </article>
       </div>
-      <p class="muted">
-        Your premium access is verified. Your trade journal will appear here once connected.
+
+      <div class="panel-head" style="margin-top:24px;">
+        <div>
+          <p class="eyebrow">LIVE CALLS & FULL TRADE JOURNAL</p>
+          <h3>Premium Trade Journal</h3>
+          <p class="muted" id="premiumTradeCount">Loading trades...</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>SR NO.</th>
+              <th>TRADE DATE</th>
+              <th>TRADE</th>
+              <th>SEGMENT</th>
+              <th>EXPIRY</th>
+              <th>ENTRY</th>
+              <th>TGT 1</th>
+              <th>TGT 2</th>
+              <th>TGT 3</th>
+              <th>SL</th>
+              <th>MADE HIGH</th>
+              <th>EXIT PRICE</th>
+              <th>LOTS</th>
+              <th>QTY</th>
+              <th>PROFIT/LOSS</th>
+              <th>STATUS</th>
+              <th>OUTCOME</th>
+              <th>NOTES</th>
+            </tr>
+          </thead>
+
+          <tbody id="premiumTradeRows">
+            <tr>
+              <td colspan="18" class="empty">
+                Loading Premium Trade Journal...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="muted" style="margin-top:12px;">
+        Your Premium access is verified. Trade details are loaded securely from the member API.
       </p>
+
       <button class="btn" id="memberLogoutBtn" type="button">
         Member Logout
       </button>
@@ -440,28 +606,59 @@ async function memberLogin() {
 
     liveSection.appendChild(panel);
 
-    document.getElementById("memberPlan").textContent =
+    panel.querySelector("#memberPlan").textContent =
       membership.plan || "Premium";
 
-    document.getElementById("memberPeriod").textContent =
+    panel.querySelector("#memberPeriod").textContent =
       membership.billing_period || "—";
 
-    document.getElementById("memberExpiry").textContent =
+    panel.querySelector("#memberExpiry").textContent =
       membership.expires_at
         ? new Date(membership.expires_at).toLocaleDateString("en-IN")
         : "—";
 
     $("#memberModal")?.classList.remove("show");
 
-    document.getElementById("memberLogoutBtn")
+    panel.querySelector("#memberLogoutBtn")
       ?.addEventListener("click", async () => {
         const { error } = await client.auth.signOut();
+
         if (error) {
           alert(error.message);
           return;
         }
+
         window.location.reload();
       });
+
+    try {
+      await loadPremiumTradeJournal(panel, accessToken);
+    } catch (journalError) {
+      console.error("Premium Trade Journal:", journalError);
+
+      const body = panel.querySelector("#premiumTradeRows");
+
+      if (body) {
+        body.replaceChildren();
+
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = 18;
+        cell.className = "empty";
+        cell.textContent =
+          journalError.message ||
+          "Unable to load Premium Trade Journal.";
+
+        row.appendChild(cell);
+        body.appendChild(row);
+      }
+
+      alert(
+        "Premium access verified, but Trade Journal could not load: " +
+        journalError.message
+      );
+    }
 
     alert("Premium access verified. Welcome!");
 
@@ -469,6 +666,7 @@ async function memberLogin() {
     alert(error.message || "Member login failed.");
   }
 }
+
 // PAGE INITIALIZATION
 document.addEventListener("DOMContentLoaded", () => {
   const loginModal = $("#loginModal");
