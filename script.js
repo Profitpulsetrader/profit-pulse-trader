@@ -920,7 +920,29 @@ document.addEventListener("keydown", (event) => {
 document.addEventListener("DOMContentLoaded", () => {
   const loginModal = $("#loginModal");
   const memberModal = $("#memberModal");
+  // REMEMBER MEMBER EMAIL
+  const memberEmail = $("#memberEmail");
+  const rememberEmail = $("#rememberMemberEmail");
+  const savedEmail = localStorage.getItem("ppt_member_email");
 
+  if (savedEmail && memberEmail && rememberEmail) {
+    memberEmail.value = savedEmail;
+    rememberEmail.checked = true;
+  }
+
+  rememberEmail?.addEventListener("change", () => {
+    if (rememberEmail.checked) {
+      localStorage.setItem("ppt_member_email", memberEmail.value.trim());
+    } else {
+      localStorage.removeItem("ppt_member_email");
+    }
+  });
+
+  memberEmail?.addEventListener("input", () => {
+    if (rememberEmail?.checked) {
+      localStorage.setItem("ppt_member_email", memberEmail.value.trim());
+    }
+  });
   // Admin Logout
   $("#adminLogoutBtn")?.addEventListener(
     "click",
