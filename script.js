@@ -817,7 +817,26 @@ async function memberLogin() {
       const trigger = profile.querySelector("#profileTrigger");
       const dropdown = profile.querySelector("#profileDropdown");
 
-      trigger.addEventListener("click", () => {
+      trigger.addEventListener("click", (event) => {
+  event.stopPropagation();
+
+  const open = dropdown.classList.toggle("show");
+  trigger.setAttribute("aria-expanded", String(open));
+});
+
+document.addEventListener("click", (event) => {
+  if (!profile.contains(event.target)) {
+    dropdown.classList.remove("show");
+    trigger.setAttribute("aria-expanded", "false");
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    dropdown.classList.remove("show");
+    trigger.setAttribute("aria-expanded", "false");
+  }
+});
         const open = dropdown.classList.toggle("show");
         trigger.setAttribute("aria-expanded", String(open));
       });
