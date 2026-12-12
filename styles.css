@@ -201,3 +201,136 @@
   color: #ffd966 !important;
   text-decoration: underline;
 }
+
+/* ===== PREMIUM MEMBER UI FIX ===== */
+
+/* Profile dropdown: hidden until clicked */
+.profile-dropdown {
+  display: none;
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 210px;
+  padding: 8px;
+  background: #101722 !important;
+  border: 1px solid #b58b42;
+  border-radius: 12px;
+  box-shadow: 0 14px 35px rgba(0,0,0,.55);
+  z-index: 99999;
+}
+
+.profile-dropdown.show {
+  display: block;
+}
+
+.member-profile {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.profile-trigger {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px !important;
+  background: #111925 !important;
+  color: #f5d58c !important;
+  border: 1px solid #b58b42 !important;
+  border-radius: 30px !important;
+  cursor: pointer;
+}
+
+.profile-dropdown button {
+  display: block;
+  width: 100%;
+  padding: 13px 12px !important;
+  margin: 2px 0;
+  background: transparent !important;
+  color: #edf2f8 !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  text-align: left;
+  cursor: pointer;
+}
+
+.profile-dropdown button:hover {
+  background: #263246 !important;
+  color: #f5d58c !important;
+}
+
+/* Premium member panel */
+#memberAccount {
+  margin: 35px auto !important;
+  padding: 28px !important;
+  background: linear-gradient(145deg,#111b2a,#090e17) !important;
+  border: 1px solid rgba(210,170,90,.35);
+  border-radius: 20px !important;
+  box-shadow: 0 15px 45px rgba(0,0,0,.28);
+}
+
+#memberAccount .panel-head h3 {
+  color: #f4d38a;
+  font-size: 23px;
+}
+
+#memberAccount .eyebrow {
+  color: #d5ad62;
+  letter-spacing: 1.5px;
+}
+
+/* Actual metric cards are ARTICLE elements */
+#memberMetrics {
+  display: grid !important;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 14px !important;
+  margin: 22px 0 !important;
+}
+
+#memberMetrics article {
+  min-width: 0;
+  padding: 20px !important;
+  background: linear-gradient(145deg,#1b293b,#101722) !important;
+  border: 1px solid rgba(210,170,90,.25);
+  border-radius: 14px !important;
+  box-shadow: 0 7px 20px rgba(0,0,0,.18);
+}
+
+#memberMetrics article small {
+  display: block;
+  color: #aab8ca;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+
+#memberMetrics article b {
+  display: block;
+  color: #f5d58c;
+  font-size: 25px;
+  overflow-wrap: anywhere;
+}
+
+#premiumJournal {
+  margin-top: 38px !important;
+  padding-top: 25px;
+  border-top: 1px solid rgba(210,170,90,.25);
+}
+
+@media(max-width:850px) {
+  #memberAccount {
+    padding: 17px !important;
+  }
+
+  #memberMetrics {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 10px !important;
+  }
+
+  #memberMetrics article {
+    padding: 14px !important;
+  }
+
+  #memberMetrics article b {
+    font-size: 20px;
+  }
+}
