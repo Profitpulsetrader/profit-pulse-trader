@@ -80,3 +80,19 @@
     grid-template-columns: 1fr;
   }
 }
+#forgotPasswordBtn {
+  background: transparent !important;
+  color: #f5c542 !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 8px 0 !important;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-block;
+}
+
+#forgotPasswordBtn:hover {
+  color: #ffd966 !important;
+  text-decoration: underline;
+}
