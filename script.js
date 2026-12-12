@@ -349,6 +349,7 @@ async function adminLogin(email, password) {
   }
 }
 
+
 // MEMBER LOGIN
 async function memberLogin() {
   try {
@@ -363,10 +364,7 @@ async function memberLogin() {
     const client = await loadSupabase();
 
     const { data, error } =
-      await client.auth.signInWithPassword({
-        email,
-        password
-      });
+      await client.auth.signInWithPassword({ email, password });
 
     if (error) throw error;
 
@@ -375,24 +373,95 @@ async function memberLogin() {
       {
         method: "GET",
         headers: {
-          "Authorization": `Bearer ${data.session.access_token}`
+          Authorization: `Bearer ${data.session.access_token}`
         }
       }
     );
 
     if (!response.ok) {
-      throw new Error("Subscription verification failed. Please try again.");
+      throw new Error("Subscription verification failed.");
     }
 
     const result = await response.json();
 
     if (!result.active) {
       await client.auth.signOut();
-      alert("Your membership is inactive or expired. Please renew your subscription.");
+      alert("Your membership is inactive or expired.");
       return;
     }
 
+    const membership = result.membership || {};
+    const liveSection = document.getElementById("live");
+
+    if (!liveSection) {
+      throw new Error("Member area not found.");
+    }
+
+    liveSection.querySelector(".locked")?.remove();
+    liveSection.querySelector(".preview-table")?.remove();
+
+    const panel = document.createElement("div");
+    panel.className = "panel";
+    panel.style.marginTop = "16px";
+
+    panel.innerHTML = `
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">PREMIUM MEMBER</p>
+          <h3>Welcome to Profit Pulse Trader</h3>
+        </div>
+        <span class="pill gold">ACTIVE</span>
+      </div>
+      <div class="stats">
+        <article>
+          <small>Membership Plan</small>
+          <b id="memberPlan">—</b>
+        </article>
+        <article>
+          <small>Billing Period</small>
+          <b id="memberPeriod">—</b>
+        </article>
+        <article>
+          <small>Membership Status</small>
+          <b class="green">Active</b>
+        </article>
+        <article>
+          <small>Valid Until</small>
+          <b id="memberExpiry">—</b>
+        </article>
+      </div>
+      <p class="muted">
+        Your premium access is verified. Your trade journal will appear here once connected.
+      </p>
+      <button class="btn" id="memberLogoutBtn" type="button">
+        Member Logout
+      </button>
+    `;
+
+    liveSection.appendChild(panel);
+
+    document.getElementById("memberPlan").textContent =
+      membership.plan || "Premium";
+
+    document.getElementById("memberPeriod").textContent =
+      membership.billing_period || "—";
+
+    document.getElementById("memberExpiry").textContent =
+      membership.expires_at
+        ? new Date(membership.expires_at).toLocaleDateString("en-IN")
+        : "—";
+
     $("#memberModal")?.classList.remove("show");
+
+    document.getElementById("memberLogoutBtn")
+      ?.addEventListener("click", async () => {
+        const { error } = await client.auth.signOut();
+        if (error) {
+          alert(error.message);
+          return;
+        }
+        window.location.reload();
+      });
 
     alert("Premium access verified. Welcome!");
 
