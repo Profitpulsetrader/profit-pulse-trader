@@ -406,7 +406,7 @@ function renderPremiumTradeJournal(panel, trades) {
       formatINR(trade.pnl),
       trade.status || "—",
       trade.outcome || "—",
-      trade.notes || "—"
+      String(trade.notes || "").trim().toLowerCase().startsWith("created automatically from telegram") ? "—" : (trade.notes || "—")
     ];
 
     values.forEach(value => {
