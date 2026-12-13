@@ -716,8 +716,8 @@ async function memberLogin() {
       </div>
 
       <p class="muted" style="margin-top:12px;">
-        Realized P&L uses closed trades only.
-        Active calls are counted separately.
+        Overall realized P&L includes partial bookings on active calls.
+Weekly and monthly P&L currently use closed trades only.
       </p>
 
       <div id="premiumJournal" style="margin-top:32px;">
