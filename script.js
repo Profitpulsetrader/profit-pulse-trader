@@ -365,28 +365,57 @@ function formatJournalNumber(value) {
     : String(value);
 }
 
-function renderPremiumTradeJournal(panel, trades) {
+function renderPremiumTradeJournal(panel, trades, bookings = [], filter = "all") {
   const body = panel.querySelector("#premiumTradeRows");
   const count = panel.querySelector("#premiumTradeCount");
   if (!body) return;
 
-  body.replaceChildren();
-  if (count) count.textContent = `${trades.length} trade(s) loaded`;
+  const bookingCounts = new Map();
+  bookings.forEach(booking => {
+    const id = String(booking.trade_id || "");
+    if (id) bookingCounts.set(id, (bookingCounts.get(id) || 0) + 1);
+  });
 
-  if (!trades.length) {
+  const filtered = trades.filter(trade => {
+    const status = String(trade.status || "").toLowerCase();
+    const outcome = String(trade.outcome || "").toLowerCase();
+    const hasBooking = (bookingCounts.get(String(trade.id || "")) || 0) > 0;
+    const isClosed = status === "closed";
+
+    if (filter === "closed") return isClosed;
+    if (filter === "active") return !isClosed;
+    if (filter === "wins") return isClosed && outcome === "win";
+    if (filter === "losses") return isClosed && outcome === "loss";
+    if (filter === "partial") return !isClosed && hasBooking;
+    return true;
+  });
+
+  body.replaceChildren();
+  if (count) {
+    const labels = {
+      all: "All trades",
+      closed: "Closed trades",
+      active: "Active calls",
+      wins: "Winning trades",
+      losses: "Losing trades",
+      partial: "Partially booked"
+    };
+    count.textContent = `${filtered.length} ${labels[filter] || "trades"} · ${trades.length} total`;
+  }
+
+  if (!filtered.length) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
     cell.colSpan = 18;
     cell.className = "empty";
-    cell.textContent = "No trades found yet. New Telegram trades will appear here.";
+    cell.textContent = "No trades match this filter.";
     row.appendChild(cell);
     body.appendChild(row);
     return;
   }
 
-  trades.forEach((trade, index) => {
+  filtered.forEach((trade, index) => {
     const row = document.createElement("tr");
-
     const values = [
       index + 1,
       formatJournalDate(trade.trade_date),
@@ -406,7 +435,9 @@ function renderPremiumTradeJournal(panel, trades) {
       formatINR(trade.pnl),
       trade.status || "—",
       trade.outcome || "—",
-      String(trade.notes || "").trim().toLowerCase().startsWith("created automatically from telegram") ? "—" : (trade.notes || "—")
+      String(trade.notes || "").trim().toLowerCase()
+        .startsWith("created automatically from telegram")
+        ? "—" : (trade.notes || "—")
     ];
 
     values.forEach(value => {
@@ -414,11 +445,9 @@ function renderPremiumTradeJournal(panel, trades) {
       cell.textContent = String(value);
       row.appendChild(cell);
     });
-
     body.appendChild(row);
   });
 }
-
 async function loadPremiumTradeJournal(panel, accessToken) {
   const body = panel.querySelector("#premiumTradeRows");
 
@@ -487,29 +516,24 @@ function getMonday(date) {
 function renderMemberDashboard(panel, trades, bookings = []) {
   const closed = trades.filter(isClosedTrade);
   const active = trades.filter(trade => !isClosedTrade(trade));
-
   const wins = closed.filter(trade =>
     String(trade.outcome || "").toLowerCase() === "win"
   );
-
   const losses = closed.filter(trade =>
     String(trade.outcome || "").toLowerCase() === "loss"
   );
 
   const totalPnl = trades.reduce(
-  (sum, trade) => sum + getTradePnl(trade), 0
-);
+    (sum, trade) => sum + getTradePnl(trade), 0
+  );
 
   const now = new Date();
   const monday = getMonday(now);
 
-  
-  // Weekly and monthly realized P&L based on actual booking dates
   const weeklyPnl = bookings
     .filter(booking => {
       const date = new Date(booking.created_at);
-      return Number.isFinite(date.getTime()) &&
-        date >= monday && date <= now;
+      return Number.isFinite(date.getTime()) && date >= monday && date <= now;
     })
     .reduce((sum, booking) => {
       const pnl = Number(booking.pnl);
@@ -540,42 +564,79 @@ function renderMemberDashboard(panel, trades, bookings = []) {
     ? (wins.length / closed.length * 100).toFixed(1) + "%"
     : "—";
 
+  const partialCount = active.filter(trade =>
+    bookings.some(booking =>
+      String(booking.trade_id) === String(trade.id)
+    )
+  ).length;
+
+  // Add dashboard-card styling without requiring a separate CSS edit.
+  if (!document.getElementById("memberMetricCardStyles")) {
+    const style = document.createElement("style");
+    style.id = "memberMetricCardStyles";
+    style.textContent = `
+      .member-metric-card {
+        width: 100%; min-width: 0; text-align: left; cursor: pointer;
+        font: inherit; color: inherit; border: 1px solid rgba(210,170,90,.25);
+        border-radius: 14px; padding: 20px;
+        background: linear-gradient(145deg,#1b293b,#101722);
+        transition: .2s ease;
+      }
+      .member-metric-card:hover, .member-metric-card.selected {
+        border-color: #e5bd6c; transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(210,170,90,.15);
+      }
+      .member-metric-card small { display:block; color:#aab8ca; margin-bottom:12px; }
+      .member-metric-card b { display:block; color:#f5d58c; font-size:23px; overflow-wrap:anywhere; }
+      .member-metric-card:focus-visible { outline:2px solid #e5bd6c; outline-offset:3px; }
+    `;
+    document.head.appendChild(style);
+  }
+
   const metrics = [
-    ["Overall Net P&L", formatINR(totalPnl)],
-    ["Closed Trades", closed.length],
-    ["Win Rate", winRate],
-    ["Active Calls", active.length],
-    ["Weekly P&L", formatINR(weeklyPnl)],
-    ["Monthly P&L", formatINR(monthlyPnl)],
-    ["Options P&L", formatINR(optionsPnl)],
-    ["Commodities P&L", formatINR(commoditiesPnl)],
-    ["Wins / Losses", `${wins.length} / ${losses.length}`]
+    ["Overall Net P&L", formatINR(totalPnl), "all"],
+    ["Closed Trades", closed.length, "closed"],
+    ["Win Rate", winRate, "closed"],
+    ["Active Calls", active.length, "active"],
+    ["Weekly P&L", formatINR(weeklyPnl), "all"],
+    ["Monthly P&L", formatINR(monthlyPnl), "all"],
+    ["Options P&L", formatINR(optionsPnl), "all"],
+    ["Commodities P&L", formatINR(commoditiesPnl), "all"],
+    ["Wins", wins.length, "wins"],
+    ["Losses", losses.length, "losses"],
+    ["Partially Booked", partialCount, "partial"]
   ];
 
   const grid = panel.querySelector("#memberMetrics");
   if (!grid) return;
-
   grid.replaceChildren();
 
-  metrics.forEach(([label, value]) => {
-    const card = document.createElement("article");
-    const small = document.createElement("small");
-    const strong = document.createElement("b");
+  metrics.forEach(([label, value, filter]) => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "member-metric-card";
+    card.innerHTML = "<small></small><b></b>";
+    card.querySelector("small").textContent = label;
+    card.querySelector("b").textContent = String(value);
 
-    small.textContent = label;
-    strong.textContent = value;
+    card.addEventListener("click", () => {
+      panel.dataset.tradeFilter = filter;
+      renderPremiumTradeJournal(panel, trades, bookings, filter);
+      grid.querySelectorAll(".member-metric-card")
+        .forEach(item => item.classList.toggle("selected", item === card));
+      panel.querySelector("#premiumJournal")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
 
-    card.append(small, strong);
     grid.appendChild(card);
   });
 
   const note = panel.querySelector("#memberTradeCount");
   if (note) {
     note.textContent =
-      `${trades.length} trades loaded · ${active.length} active · ${closed.length} closed`;
+      `${trades.length} trades loaded · ${active.length} active · ${closed.length} closed · ${partialCount} partially booked`;
   }
 }
-
 // LOAD ALL MEMBER JOURNAL PAGES
 async function loadMemberTrades(accessToken) {
   const allTrades = [];
@@ -612,24 +673,29 @@ return { trades: allTrades, bookings: allBookings };
  }
 
 // MEMBER LOGIN
-async function memberLogin() {
+async function memberLogin(existingSession = null, silent = false) {
   try {
     const email = $("#memberEmail")?.value.trim();
     const password = $("#memberPassword")?.value;
 
-    if (!email || !password) {
-      alert("Enter your email and password.");
+    if (!existingSession && (!email || !password)) {
+      if (!silent) alert("Enter your email and password.");
       return;
     }
 
     const client = await loadSupabase();
+    let session = existingSession;
 
-    const { data, error } =
-      await client.auth.signInWithPassword({ email, password });
+    if (!session) {
+      const { data, error } = await client.auth.signInWithPassword({
+        email,
+        password
+      });
+      if (error) throw error;
+      session = data.session;
+    }
 
-    if (error) throw error;
-
-    const accessToken = data.session?.access_token;
+    const accessToken = session?.access_token;
 
     if (!accessToken) {
       throw new Error("Login session token not found.");
@@ -654,8 +720,10 @@ async function memberLogin() {
     }
 
     if (!result.active) {
-      await client.auth.signOut();
-      alert("Your membership is inactive or expired.");
+      if (!silent) {
+        await client.auth.signOut();
+        alert("Your membership is inactive or expired.");
+      }
       return;
     }
 
@@ -886,7 +954,7 @@ document.addEventListener("keydown", (event) => {
     try {const { trades, bookings } = await loadMemberTrades(accessToken);
 
       renderMemberDashboard(panel, trades, bookings);
-      renderPremiumTradeJournal(panel, trades);
+      renderPremiumTradeJournal(panel, trades, bookings);
 
     } catch (journalError) {
       console.error("Member dashboard:", journalError);
@@ -911,16 +979,19 @@ document.addEventListener("keydown", (event) => {
       panel.querySelector("#memberTradeCount").textContent =
         "Performance data could not be loaded.";
 
-      alert(
-        "Premium access verified, but trade data could not load: " +
-        journalError.message
-      );
+      if (!silent) {
+        alert(
+          "Premium access verified, but trade data could not load: " +
+          journalError.message
+        );
+      }
     }
 
-    alert("Premium access verified. Welcome!");
+    if (!silent) alert("Premium access verified. Welcome!");
 
   } catch (error) {
-    alert(error.message || "Member login failed.");
+    console.error("Member login:", error);
+    if (!silent) alert(error.message || "Member login failed.");
   }
 }
 // PAGE INITIALIZATION
@@ -1007,7 +1078,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Member login
   $("#memberLoginBtn")?.addEventListener(
     "click",
-    memberLogin
+    () => memberLogin()
   );
 
   // Close popup on outside click
@@ -1026,7 +1097,16 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   loadSupabase()
-    .then(client => loadPublicPerformance(client))
+    .then(async client => {
+      await loadPublicPerformance(client);
+
+      const { data, error } = await client.auth.getSession();
+      if (error) throw error;
+
+      if (data.session?.access_token) {
+        await memberLogin(data.session, true);
+      }
+    })
     .catch(error =>
       console.error("Supabase:", error.message)
     );
