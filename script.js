@@ -496,9 +496,9 @@ function renderMemberDashboard(panel, trades) {
     String(trade.outcome || "").toLowerCase() === "loss"
   );
 
-  const totalPnl = closed.reduce(
-    (sum, trade) => sum + getTradePnl(trade), 0
-  );
+  const totalPnl = trades.reduce(
+  (sum, trade) => sum + getTradePnl(trade), 0
+);
 
   const now = new Date();
   const monday = getMonday(now);
@@ -520,11 +520,11 @@ function renderMemberDashboard(panel, trades) {
     })
     .reduce((sum, trade) => sum + getTradePnl(trade), 0);
 
-  const optionsPnl = closed
+  const optionsPnl = trades
     .filter(trade => /option|fo|f&o/.test(getTradeSegment(trade)))
     .reduce((sum, trade) => sum + getTradePnl(trade), 0);
 
-  const commoditiesPnl = closed
+  const commoditiesPnl = trades
     .filter(trade => /commodity|mcx/.test(getTradeSegment(trade)))
     .reduce((sum, trade) => sum + getTradePnl(trade), 0);
 
