@@ -503,22 +503,30 @@ function renderMemberDashboard(panel, trades, bookings = []) {
   const now = new Date();
   const monday = getMonday(now);
 
-  const weeklyPnl = closed
-    .filter(trade => {
-      const date = getTradeDate(trade);
-      return !Number.isNaN(date.getTime()) &&
+  
+  // Weekly and monthly realized P&L based on actual booking dates
+  const weeklyPnl = bookings
+    .filter(booking => {
+      const date = new Date(booking.created_at);
+      return Number.isFinite(date.getTime()) &&
         date >= monday && date <= now;
     })
-    .reduce((sum, trade) => sum + getTradePnl(trade), 0);
+    .reduce((sum, booking) => {
+      const pnl = Number(booking.pnl);
+      return sum + (Number.isFinite(pnl) ? pnl : 0);
+    }, 0);
 
-  const monthlyPnl = closed
-    .filter(trade => {
-      const date = getTradeDate(trade);
-      return !Number.isNaN(date.getTime()) &&
+  const monthlyPnl = bookings
+    .filter(booking => {
+      const date = new Date(booking.created_at);
+      return Number.isFinite(date.getTime()) &&
         date.getMonth() === now.getMonth() &&
         date.getFullYear() === now.getFullYear();
     })
-    .reduce((sum, trade) => sum + getTradePnl(trade), 0);
+    .reduce((sum, booking) => {
+      const pnl = Number(booking.pnl);
+      return sum + (Number.isFinite(pnl) ? pnl : 0);
+    }, 0);
 
   const optionsPnl = trades
     .filter(trade => /option|fo|f&o/.test(getTradeSegment(trade)))
@@ -716,9 +724,9 @@ async function memberLogin() {
       </div>
 
       <p class="muted" style="margin-top:12px;">
-        Overall realized P&L includes partial bookings on active calls.
-Weekly and monthly P&L currently use closed trades only.
-      </p>
+  Overall realized P&L includes partial bookings on active calls.
+  Weekly and monthly P&L are calculated from actual booking dates.
+</p>
 
       <div id="premiumJournal" style="margin-top:32px;">
         <div class="panel-head">
