@@ -484,7 +484,7 @@ function getMonday(date) {
   return result;
 }
 
-function renderMemberDashboard(panel, trades) {
+function renderMemberDashboard(panel, trades, bookings = []) {
   const closed = trades.filter(isClosedTrade);
   const active = trades.filter(trade => !isClosedTrade(trade));
 
@@ -877,7 +877,7 @@ document.addEventListener("keydown", (event) => {
 
     try {const { trades, bookings } = await loadMemberTrades(accessToken);
 
-      renderMemberDashboard(panel, trades);
+      renderMemberDashboard(panel, trades, bookings);
       renderPremiumTradeJournal(panel, trades);
 
     } catch (journalError) {
