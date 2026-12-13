@@ -571,6 +571,7 @@ function renderMemberDashboard(panel, trades) {
 // LOAD ALL MEMBER JOURNAL PAGES
 async function loadMemberTrades(accessToken) {
   const allTrades = [];
+  const allBookings = [];
   const pageSize = 100;
   const maxTrades = 10000;
 
@@ -596,12 +597,11 @@ async function loadMemberTrades(accessToken) {
 
     const page = result.trades || [];
     allTrades.push(...page);
-
+allBookings.push(...(result.bookings || []));
     if (page.length < pageSize) break;
   }
-
-  return allTrades;
-}
+return { trades: allTrades, bookings: allBookings };
+ }
 
 // MEMBER LOGIN
 async function memberLogin() {
@@ -875,8 +875,7 @@ document.addEventListener("keydown", (event) => {
         });
     }
 
-    try {
-      const trades = await loadMemberTrades(accessToken);
+    try {const { trades, bookings } = await loadMemberTrades(accessToken);
 
       renderMemberDashboard(panel, trades);
       renderPremiumTradeJournal(panel, trades);
