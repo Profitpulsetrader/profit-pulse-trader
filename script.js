@@ -483,7 +483,7 @@ async function loadPremiumTradeJournal(panel, accessToken) {
     );
   }
 
-  renderPremiumTradeJournal(panel, result.trades || []);
+  renderPremiumTradeJournal(panel, result.trades || [], result.bookings || []);
 }
 // MEMBER DASHBOARD HELPERS
 function isClosedTrade(trade) {
