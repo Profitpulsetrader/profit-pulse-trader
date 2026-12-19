@@ -498,6 +498,8 @@ function renderPremiumTradeJournal(panel, trades, bookings = [], filter = "all")
     if (filter === "wins") return isClosed && outcome === "win";
     if (filter === "losses") return isClosed && outcome === "loss";
     if (filter === "partial") return !isClosed && hasBooking;
+    if (filter === "options") return /option|fo|f&o/.test(getTradeSegment(trade));
+    if (filter === "commodities") return /commodity|mcx/.test(getTradeSegment(trade));
     return true;
   });
 
@@ -509,7 +511,9 @@ function renderPremiumTradeJournal(panel, trades, bookings = [], filter = "all")
       active: "Active calls",
       wins: "Winning trades",
       losses: "Losing trades",
-      partial: "Partially booked"
+      partial: "Partially booked",
+      options: "Options trades",
+      commodities: "Commodity trades"
     };
     count.textContent = `${filtered.length} ${labels[filter] || "trades"} · ${trades.length} total`;
   }
@@ -711,8 +715,8 @@ function renderMemberDashboard(panel, trades, bookings = []) {
     ["Active Calls", active.length, "active"],
     ["Weekly P&L", formatINR(weeklyPnl), "all"],
     ["Monthly P&L", formatINR(monthlyPnl), "all"],
-    ["Options P&L", formatINR(optionsPnl), "all"],
-    ["Commodities P&L", formatINR(commoditiesPnl), "all"],
+    ["Options P&L", formatINR(optionsPnl), "options"],
+    ["Commodities P&L", formatINR(commoditiesPnl), "commodities"],
     ["Wins", wins.length, "wins"],
     ["Losses", losses.length, "losses"],
     ["Partially Booked", partialCount, "partial"]
