@@ -1071,9 +1071,20 @@ async function adminLoadTrades() {
       if(!Number.isFinite(payload.entry_price)||payload.entry_price<=0||(payload.stop_loss!==null&&!Number.isFinite(payload.stop_loss))){alert("Invalid numeric value");return;}
       try{await adminApi(`/admin/trades/${encodeURIComponent(t.id)}`,{method:"PATCH",body:JSON.stringify(payload)});await adminLoadTrades();}catch(e){alert(e.message);}
     });
+    const book=document.createElement("button"); book.type="button"; book.className="outline"; book.textContent="Book Lots"; book.style.marginLeft="6px";
+    book.addEventListener("click",async()=>{
+      const lotsText=prompt("How many remaining lots to book?", "1"); if(lotsText===null)return;
+      const priceText=prompt("Exit price per unit", String(t.made_high ?? t.entry_price ?? "")); if(priceText===null)return;
+      const lots=Number(lotsText), exit_price=Number(priceText);
+      if(!Number.isInteger(lots)||lots<=0||!Number.isFinite(exit_price)||exit_price<=0){alert("Enter valid lots and exit price.");return;}
+      if(!confirm(`Record booking of ${lots} lot(s) at ${exit_price}?`))return;
+      try{await adminApi(`/admin/trades/${encodeURIComponent(t.id)}/book`,{method:"POST",body:JSON.stringify({lots,exit_price,notes:"Manual booking from Admin Dashboard"})});alert("Booking recorded.");await adminLoadTrades();}catch(e){alert(e.message);}
+    });
+    const history=document.createElement("button"); history.type="button"; history.className="outline"; history.textContent="History"; history.style.marginLeft="6px";
+    history.addEventListener("click",async()=>{try{const r=await adminApi(`/admin/trades/${encodeURIComponent(t.id)}/bookings`);const lines=(r.bookings||[]).map(b=>`${new Date(b.created_at).toLocaleString("en-IN")} | ${b.booking_type} | ${b.lots} lots | Qty ${b.quantity} | Exit ${b.exit_price} | P&L ${formatINR(b.pnl)}`);alert(lines.length?lines.join("\n"):"No booking history yet.");}catch(e){alert(e.message);}});
     const del=document.createElement("button"); del.type="button"; del.className="outline"; del.textContent="Delete"; del.style.marginLeft="6px";
     del.addEventListener("click",async()=>{if(!confirm("Delete this trade? Trades with booking history cannot be deleted."))return;try{await adminApi(`/admin/trades/${encodeURIComponent(t.id)}`,{method:"DELETE"});await adminLoadTrades();}catch(e){alert(e.message);}});
-    actions.append(edit,del);tr.appendChild(actions);tbody.appendChild(tr);
+    actions.append(edit,book,history,del);tr.appendChild(actions);tbody.appendChild(tr);
   });
   if (!(result.trades || []).length) { const tr=document.createElement("tr"); adminCell(tr,"No trades found"); tbody.appendChild(tr); }
   table.appendChild(tbody); tableWrap.appendChild(table); area.appendChild(tableWrap);
