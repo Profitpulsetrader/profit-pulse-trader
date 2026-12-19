@@ -352,3 +352,6 @@
   padding: 0;
   flex: 0 0 17px;
 }
+/* Password recovery links: gold text only, no browser/default button border. */
+.modal-box button.textlink{appearance:none;-webkit-appearance:none;background:transparent;border:0;border-radius:0;box-shadow:none;padding:0;color:#e8c77f;font:inherit;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer;}
+.modal-box button.textlink:hover{color:#f3d48c;text-decoration:underline;}
