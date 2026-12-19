@@ -758,10 +758,11 @@ async function loadMemberTrades(accessToken) {
   const allBookings = [];
   const pageSize = 100;
   const maxTrades = 10000;
+  const endpoint = "https://profit-pulse-trader-backend.onrender.com/member/trades";
 
-  for (let offset = 0; offset < maxTrades; offset += pageSize) {
+  async function fetchPage(offset) {
     const response = await fetch(
-      `https://profit-pulse-trader-backend.onrender.com/member/trades?limit=${pageSize}&offset=${offset}`,
+      `${endpoint}?limit=${pageSize}&offset=${offset}`,
       {
         method: "GET",
         headers: {
@@ -779,15 +780,44 @@ async function loadMemberTrades(accessToken) {
       );
     }
 
-    const page = result.trades || [];
-    allTrades.push(...page);
-allBookings.push(...(result.bookings || []));
-    if (page.length < pageSize) break;
+    return result;
   }
-return { trades: allTrades, bookings: allBookings };
- }
+
+  // Fetch the first page to learn the exact total before loading the rest.
+  const firstResult = await fetchPage(0);
+  const firstTrades = firstResult.trades || [];
+  allTrades.push(...firstTrades);
+  allBookings.push(...(firstResult.bookings || []));
+
+  const reportedTotal = Number(firstResult.pagination?.total);
+  const total = Number.isFinite(reportedTotal)
+    ? Math.min(Math.max(reportedTotal, firstTrades.length), maxTrades)
+    : firstTrades.length;
+
+  // Small parallel batches reduce serial waiting without flooding the API.
+  const batchSize = 4;
+  for (let offset = pageSize; offset < total; offset += pageSize * batchSize) {
+    const offsets = [];
+    for (
+      let pageOffset = offset;
+      pageOffset < total && pageOffset < offset + pageSize * batchSize;
+      pageOffset += pageSize
+    ) {
+      offsets.push(pageOffset);
+    }
+
+    const results = await Promise.all(offsets.map(fetchPage));
+    for (const result of results) {
+      allTrades.push(...(result.trades || []));
+      allBookings.push(...(result.bookings || []));
+    }
+  }
+
+  return { trades: allTrades, bookings: allBookings };
+}
 
 // MEMBER LOGIN
+
 async function memberLogin(existingSession = null, silent = false) {
   try {
     const email = $("#memberEmail")?.value.trim();
