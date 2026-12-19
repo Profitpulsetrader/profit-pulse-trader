@@ -1296,6 +1296,47 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
+  // MEMBERSHIP DECLARATION GATE
+  const declarationModal = $("#declarationModal");
+  const declarationAccept = $("#declarationAccept");
+  const acceptDeclaration = $("#acceptDeclaration");
+  const declarationPlan = $("#declarationPlan");
+  let selectedMembershipPlan = "";
+
+  document.querySelectorAll(".pay[data-plan]").forEach(button => {
+    button.addEventListener("click", () => {
+      selectedMembershipPlan = button.dataset.plan || "";
+      if (declarationPlan) {
+        declarationPlan.textContent = "Selected plan: " +
+          button.closest(".plan")?.querySelector("h3")?.textContent +
+          ". Please accept the declaration before continuing.";
+      }
+      if (declarationAccept) declarationAccept.checked = false;
+      if (acceptDeclaration) acceptDeclaration.disabled = true;
+      declarationModal?.classList.add("show");
+      declarationModal?.setAttribute("aria-hidden", "false");
+    });
+  });
+
+  declarationAccept?.addEventListener("change", () => {
+    if (acceptDeclaration) acceptDeclaration.disabled = !declarationAccept.checked;
+  });
+
+  const closeDeclarationModal = () => {
+    declarationModal?.classList.remove("show");
+    declarationModal?.setAttribute("aria-hidden", "true");
+  };
+  $("#closeDeclaration")?.addEventListener("click", closeDeclarationModal);
+  declarationModal?.addEventListener("click", event => {
+    if (event.target === declarationModal) closeDeclarationModal();
+  });
+
+  acceptDeclaration?.addEventListener("click", () => {
+    if (!declarationAccept?.checked || !selectedMembershipPlan) return;
+    closeDeclarationModal();
+    alert("Declaration accepted for this checkout attempt. Payment checkout is not enabled yet, so no membership or payment has been created.");
+  });
+
   // Admin Logout
   $("#adminLogoutBtn")?.addEventListener(
     "click",
