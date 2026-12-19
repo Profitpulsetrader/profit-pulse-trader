@@ -104,6 +104,24 @@ function preparePublicPerformanceUI() {
     titleWrap.append(title, description);
     heading.appendChild(titleWrap);
 
+    const filters = document.createElement("div");
+    filters.className = "performance-filters";
+    filters.innerHTML = `
+      <label>Week
+        <select id="weeklyPeriodFilter" aria-label="Choose a week">
+          <option value="all">All weeks</option>
+        </select>
+      </label>
+      <label>From
+        <input id="weeklyFromDate" type="date" aria-label="Filter weeks from date">
+      </label>
+      <label>To
+        <input id="weeklyToDate" type="date" aria-label="Filter weeks to date">
+      </label>
+      <button type="button" class="performance-reset" id="weeklyFilterReset">Reset</button>
+    `;
+    heading.appendChild(filters);
+
     const tableWrap = document.createElement("div");
     tableWrap.className = "table-wrap";
 
@@ -173,6 +191,80 @@ function preparePublicPerformanceUI() {
     previewNote.textContent =
       "Public summary is loaded from closed trades and recorded booking P&L.";
   }
+}
+
+// Keep the RPC's weekly aggregates and filter those available week buckets on the client.
+let publicWeeklyPerformanceRows = [];
+
+function applyWeeklyPerformanceFilters() {
+  const weekSelect = document.getElementById("weeklyPeriodFilter");
+  const fromInput = document.getElementById("weeklyFromDate");
+  const toInput = document.getElementById("weeklyToDate");
+  const selectedWeek = weekSelect?.value || "all";
+  const fromDate = fromInput?.value || "";
+  const toDate = toInput?.value || "";
+
+  let filtered = publicWeeklyPerformanceRows.slice();
+
+  if (selectedWeek !== "all") {
+    filtered = filtered.filter(row => row.period_start === selectedWeek);
+  } else {
+    if (fromDate) filtered = filtered.filter(row => row.period_start >= fromDate);
+    if (toDate) filtered = filtered.filter(row => row.period_start <= toDate);
+  }
+
+  renderPerformanceRows(
+    "weeklyRows",
+    filtered,
+    { day: "2-digit", month: "short", year: "numeric" },
+    "No weekly performance found for this selection."
+  );
+}
+
+function setupWeeklyPerformanceFilters(weeklyRows) {
+  publicWeeklyPerformanceRows = weeklyRows.slice().sort((a,b) =>
+    String(b.period_start).localeCompare(String(a.period_start))
+  );
+
+  const select = document.getElementById("weeklyPeriodFilter");
+  if (select) {
+    select.replaceChildren(new Option("All weeks", "all"));
+    publicWeeklyPerformanceRows.forEach(row => {
+      const date = new Date(row.period_start + "T00:00:00");
+      const end = new Date(date);
+      end.setDate(end.getDate() + 6);
+      const label = date.toLocaleDateString("en-IN", {day:"2-digit",month:"short",year:"numeric"}) +
+        " – " + end.toLocaleDateString("en-IN", {day:"2-digit",month:"short",year:"numeric"});
+      select.add(new Option(label, row.period_start));
+    });
+  }
+
+  ["weeklyPeriodFilter","weeklyFromDate","weeklyToDate"].forEach(id => {
+    const control = document.getElementById(id);
+    control?.addEventListener("change", () => {
+      if (id === "weeklyPeriodFilter" && control.value !== "all") {
+        const from = document.getElementById("weeklyFromDate");
+        const to = document.getElementById("weeklyToDate");
+        if (from) from.value = "";
+        if (to) to.value = "";
+      } else if (id !== "weeklyPeriodFilter") {
+        const week = document.getElementById("weeklyPeriodFilter");
+        if (week) week.value = "all";
+      }
+      applyWeeklyPerformanceFilters();
+    });
+  });
+
+  document.getElementById("weeklyFilterReset")?.addEventListener("click", () => {
+    if (select) select.value = "all";
+    const from = document.getElementById("weeklyFromDate");
+    const to = document.getElementById("weeklyToDate");
+    if (from) from.value = "";
+    if (to) to.value = "";
+    applyWeeklyPerformanceFilters();
+  });
+
+  applyWeeklyPerformanceFilters();
 }
 
 // Render weekly and monthly performance
@@ -294,15 +386,8 @@ async function loadPublicPerformance(client) {
     setText(id, formatINR(allTime.realized_pnl))
   );
 
-  renderPerformanceRows(
-    "weeklyRows",
-    rows.filter(row => row.period_type === "weekly"),
-    {
-      day: "2-digit",
-      month: "short",
-      year: "numeric"
-    },
-    "No eligible closed trades this week yet."
+  setupWeeklyPerformanceFilters(
+    rows.filter(row => row.period_type === "weekly")
   );
 
   renderPerformanceRows(
