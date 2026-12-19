@@ -355,3 +355,12 @@
 /* Password recovery links: gold text only, no browser/default button border. */
 .modal-box button.textlink{appearance:none;-webkit-appearance:none;background:transparent;border:0;border-radius:0;box-shadow:none;padding:0;color:#e8c77f;font:inherit;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer;}
 .modal-box button.textlink:hover{color:#f3d48c;text-decoration:underline;}
+
+
+/* MEMBERSHIP DECLARATION */
+.declaration-box .declaration-copy{margin:18px 0;padding:15px;background:#0b121b;border:1px solid #303c4d;border-radius:9px;color:#c0cad7;font-size:13px}
+.declaration-copy a{color:#f0d38c;text-decoration:underline}
+.declaration-box .declaration-check{display:flex;align-items:flex-start;gap:10px;margin:16px 0;color:#e2e8f0;font-size:13px;line-height:1.5}
+.declaration-box .declaration-check input{width:18px;height:18px;margin:1px 0 0;flex:0 0 18px;accent-color:#d6ad60}
+.declaration-box #acceptDeclaration{width:100%}
+.declaration-box #acceptDeclaration:disabled{opacity:.45;cursor:not-allowed}
