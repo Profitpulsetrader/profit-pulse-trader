@@ -1169,6 +1169,90 @@ document.addEventListener("DOMContentLoaded", () => {
       localStorage.setItem("ppt_member_email", memberEmail.value.trim());
     }
   });
+  // Admin email remember-me (email only; never store passwords)
+  const adminEmailInput = $("#adminEmail");
+  const rememberAdminEmail = $("#rememberAdminEmail");
+  const savedAdminEmail = localStorage.getItem("ppt_admin_email");
+  if (savedAdminEmail && adminEmailInput && rememberAdminEmail) {
+    adminEmailInput.value = savedAdminEmail;
+    rememberAdminEmail.checked = true;
+  }
+  rememberAdminEmail?.addEventListener("change", () => {
+    if (rememberAdminEmail.checked) {
+      localStorage.setItem("ppt_admin_email", adminEmailInput?.value.trim() || "");
+    } else {
+      localStorage.removeItem("ppt_admin_email");
+    }
+  });
+  adminEmailInput?.addEventListener("input", () => {
+    if (rememberAdminEmail?.checked) {
+      localStorage.setItem("ppt_admin_email", adminEmailInput.value.trim());
+    }
+  });
+
+  // Shared secure password-recovery flow for member and admin accounts
+  const recoveryModal = $("#recoveryModal");
+  const recoveryEmail = $("#recoveryEmail");
+  const recoveryRequestForm = $("#recoveryRequestForm");
+  const recoveryUpdateForm = $("#recoveryUpdateForm");
+  $("#adminForgotPasswordBtn")?.addEventListener("click", () => {
+    if (recoveryEmail) recoveryEmail.value = adminEmailInput?.value.trim() || "";
+    $("#recoveryTitle").textContent = "Reset admin password";
+    $("#recoveryMessage").textContent = "Enter your admin account email to receive a secure password reset link.";
+    recoveryRequestForm?.style.setProperty("display", "block");
+    recoveryUpdateForm?.style.setProperty("display", "none");
+    recoveryModal?.classList.add("show");
+  });
+  $("#forgotPasswordBtn")?.addEventListener("click", () => {
+    if (recoveryEmail) recoveryEmail.value = $("#memberEmail")?.value.trim() || "";
+    $("#recoveryTitle").textContent = "Reset password";
+    $("#recoveryMessage").textContent = "Enter your account email to receive a secure password reset link.";
+    recoveryRequestForm?.style.setProperty("display", "block");
+    recoveryUpdateForm?.style.setProperty("display", "none");
+    recoveryModal?.classList.add("show");
+  });
+  $("#sendRecoveryBtn")?.addEventListener("click", async () => {
+    const email = recoveryEmail?.value.trim();
+    if (!email) { alert("Enter your registered email."); return; }
+    try {
+      const client = await loadSupabase();
+      const redirectTo = window.location.origin + window.location.pathname;
+      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
+      if (error) throw error;
+      alert("If this email is registered, a password reset link has been sent.");
+      recoveryModal?.classList.remove("show");
+    } catch (error) {
+      alert(error.message || "Could not send password reset email.");
+    }
+  });
+  $("#updatePasswordBtn")?.addEventListener("click", async () => {
+    const password = $("#newPassword")?.value || "";
+    const confirm = $("#confirmNewPassword")?.value || "";
+    if (password.length < 8) { alert("Password must be at least 8 characters."); return; }
+    if (password !== confirm) { alert("Passwords do not match."); return; }
+    try {
+      const client = await loadSupabase();
+      const { error } = await client.auth.updateUser({ password });
+      if (error) throw error;
+      alert("Password updated successfully. Please sign in again.");
+      await client.auth.signOut();
+      window.location.href = window.location.pathname;
+    } catch (error) {
+      alert(error.message || "Could not update password.");
+    }
+  });
+  $("#closeRecoveryModal")?.addEventListener("click", () => recoveryModal?.classList.remove("show"));
+  const authClientForRecovery = await loadSupabase();
+  authClientForRecovery.auth.onAuthStateChange((event) => {
+    if (event === "PASSWORD_RECOVERY") {
+      $("#recoveryTitle").textContent = "Set a new password";
+      $("#recoveryMessage").textContent = "Choose a new password for your account.";
+      recoveryRequestForm?.style.setProperty("display", "none");
+      recoveryUpdateForm?.style.setProperty("display", "block");
+      recoveryModal?.classList.add("show");
+    }
+  });
+
   // Admin Logout
   $("#adminLogoutBtn")?.addEventListener(
     "click",
