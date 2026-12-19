@@ -1235,8 +1235,13 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Admin Login is intentionally hidden for all public visitors.
+  // Admin Login stays hidden on the public site. The private /admin route opens the login modal.
   setAdminNavState(false);
+  const adminRoute = new URLSearchParams(window.location.search).get("admin");
+  if (adminRoute === "1") {
+    loginModal?.classList.add("show");
+    window.setTimeout(() => document.getElementById("adminEmail")?.focus(), 100);
+  }
 
   const year = $("#year");
 
