@@ -1592,11 +1592,30 @@ document.addEventListener("DOMContentLoaded", async () => {
     memberModal?.classList.remove("show");
   });
 
-  // Member login
-  $("#memberLoginBtn")?.addEventListener(
-    "click",
-    () => memberLogin()
-  );
+  // Member login: button click or Enter from either credential field.
+  const submitMemberLogin = () => memberLogin();
+  $("#memberLoginBtn")?.addEventListener("click", submitMemberLogin);
+  ["memberEmail", "memberPassword"].forEach(id => {
+    document.getElementById(id)?.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        submitMemberLogin();
+      }
+    });
+  });
+
+  // Admin login: Enter submits the credentials just like the Login button.
+  ["adminEmail", "adminPassword"].forEach(id => {
+    document.getElementById(id)?.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        adminLogin(
+          document.getElementById("adminEmail")?.value || "",
+          document.getElementById("adminPassword")?.value || ""
+        );
+      }
+    });
+  });
 
   // Close popup on outside click
   [loginModal, memberModal].forEach(modal => {
