@@ -1513,7 +1513,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   loadSupabase()
     .then(async client => {
-      await loadPublicPerformance(client);
+      // Load public stats without blocking auth/session restoration.
+      loadPublicPerformance(client).catch(error =>
+        console.error("Public performance:", error.message)
+      );
 
       const { data, error } = await client.auth.getSession();
       if (error) throw error;
