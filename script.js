@@ -867,6 +867,7 @@ async function memberLogin(existingSession = null, silent = false) {
         <div>
           <p class="eyebrow">PREMIUM MEMBER ACCOUNT</p>
           <h3>Welcome to Profit Pulse Trader</h3>
+          <p class="muted" id="memberAccountEmail" style="margin:6px 0 0;">Signed in account</p>
         </div>
         <span class="pill gold">ACTIVE</span>
       </div>
@@ -961,6 +962,10 @@ async function memberLogin(existingSession = null, silent = false) {
     `;
 
     liveSection.appendChild(panel);
+
+    const accountEmail = session.user?.email || "Email unavailable";
+    panel.querySelector("#memberAccountEmail").textContent =
+      "Signed in as: " + accountEmail;
 
     panel.querySelector("#memberPlan").textContent =
       membership.plan || "Premium";
