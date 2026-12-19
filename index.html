@@ -215,10 +215,17 @@
 
     <label>Password
       <div style="display:flex;gap:8px;align-items:center;">
-        <input type="password" id="adminPassword" placeholder="Enter your password" style="flex:1;">
+        <input type="password" id="adminPassword" placeholder="Enter your password" style="flex:1;" autocomplete="current-password">
         <button class="outline" type="button" data-toggle-password="adminPassword">👁</button>
       </div>
     </label>
+    <label class="remember-row">
+      <input type="checkbox" id="rememberAdminEmail">
+      Remember me
+    </label>
+    <button class="textlink" type="button" id="adminForgotPasswordBtn" style="margin:10px 0;">
+      Forgot password?
+    </button>
 
     <button class="btn" type="button"
       onclick="adminLogin(
