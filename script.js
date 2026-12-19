@@ -10,6 +10,15 @@ const setText = (id, value) => {
   if (el) el.textContent = value;
 };
 
+// Public visitors and members must never see the Admin Login entry point.
+// Member Login is replaced by the profile menu after successful member login.
+function setAdminNavState(isAuthenticated) {
+  const memberLogin = document.getElementById("loginOpen");
+  const adminLogin = document.getElementById("adminOpen");
+  if (adminLogin) adminLogin.style.display = "none";
+  if (memberLogin) memberLogin.style.display = isAuthenticated ? "none" : "";
+}
+
 async function loadSupabase() {
   if (!window.supabase) {
     await new Promise((resolve, reject) => {
@@ -336,6 +345,23 @@ async function adminLogin(email, password) {
 
     document.getElementById("adminDashboard")
       ?.style.setProperty("display", "block");
+    setAdminNavState(true);
+    const memberNavButton = document.getElementById("loginOpen");
+    if (memberNavButton && !document.getElementById("adminProfileNav")) {
+      const profile = document.createElement("div");
+      profile.id = "adminProfileNav";
+      profile.className = "member-profile";
+      profile.innerHTML = `<button type="button" class="profile-trigger" id="adminProfileTrigger"><span class="profile-avatar">A</span><span>Admin Profile</span><span aria-hidden="true">⌄</span></button><div class="profile-dropdown" id="adminProfileDropdown"><button type="button" id="adminProfileLogout">Logout</button></div>`;
+      memberNavButton.replaceWith(profile);
+      const trigger = profile.querySelector("#adminProfileTrigger");
+      const dropdown = profile.querySelector("#adminProfileDropdown");
+      trigger.addEventListener("click", () => dropdown.classList.toggle("show"));
+      profile.querySelector("#adminProfileLogout").addEventListener("click", async () => {
+        const authClient = await loadSupabase();
+        await authClient.auth.signOut();
+        window.location.reload();
+      });
+    }
 
     document.getElementById("adminDashboard")
       ?.scrollIntoView({ behavior: "smooth" });
@@ -728,6 +754,7 @@ async function memberLogin(existingSession = null, silent = false) {
     }
 
     const membership = result.membership || {};
+    setAdminNavState(true);
     const liveSection = document.getElementById("live");
 
     if (!liveSection) {
@@ -994,6 +1021,116 @@ document.addEventListener("keydown", (event) => {
     if (!silent) alert(error.message || "Member login failed.");
   }
 }
+// ADMIN DASHBOARD DATA + ACTIONS
+async function adminApi(path, options = {}) {
+  const client = await loadSupabase();
+  const { data: sessionData } = await client.auth.getSession();
+  const token = sessionData?.session?.access_token;
+  if (!token) throw new Error("Admin session expired. Please sign in again.");
+  const response = await fetch(`https://profit-pulse-trader-backend.onrender.com${path}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+      ...(options.headers || {})
+    }
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.message || `Request failed (${response.status})`);
+  return result;
+}
+
+function adminCell(row, value) {
+  const cell = document.createElement("td");
+  cell.textContent = value == null || value === "" ? "—" : String(value);
+  row.appendChild(cell);
+}
+
+async function adminLoadTrades() {
+  const area = document.getElementById("adminTradeArea");
+  if (!area) return;
+  area.textContent = "Loading trades…";
+  const result = await adminApi("/admin/trades?status=all&limit=300");
+  area.replaceChildren();
+  const tableWrap = document.createElement("div"); tableWrap.className = "table-wrap";
+  const table = document.createElement("table");
+  const head = document.createElement("tr");
+  ["Date", "Trade", "Entry", "SL", "Lots", "Qty", "P&L", "Status", "Actions"].forEach(x => { const th=document.createElement("th"); th.textContent=x; head.appendChild(th); });
+  const thead=document.createElement("thead"); thead.appendChild(head); table.appendChild(thead);
+  const tbody=document.createElement("tbody");
+  (result.trades || []).forEach(t => {
+    const tr=document.createElement("tr");
+    const label=[t.instrument, t.strike_price, t.option_type].filter(Boolean).join(" ");
+    [t.trade_date, label, t.entry_price, t.stop_loss, t.lots, t.quantity, formatINR(t.pnl), t.status].forEach(v=>adminCell(tr,v));
+    const actions=document.createElement("td");
+    const edit=document.createElement("button"); edit.type="button"; edit.className="outline"; edit.textContent="Edit";
+    edit.addEventListener("click", async()=>{
+      const entry=prompt("Update entry price", String(t.entry_price ?? "")); if(entry===null) return;
+      const sl=prompt("Update stop loss", String(t.stop_loss ?? "")); if(sl===null) return;
+      const payload={entry_price:Number(entry), stop_loss:sl.trim()===""?null:Number(sl)};
+      if(!Number.isFinite(payload.entry_price)||payload.entry_price<=0||(payload.stop_loss!==null&&!Number.isFinite(payload.stop_loss))){alert("Invalid numeric value");return;}
+      try{await adminApi(`/admin/trades/${encodeURIComponent(t.id)}`,{method:"PATCH",body:JSON.stringify(payload)});await adminLoadTrades();}catch(e){alert(e.message);}
+    });
+    const del=document.createElement("button"); del.type="button"; del.className="outline"; del.textContent="Delete"; del.style.marginLeft="6px";
+    del.addEventListener("click",async()=>{if(!confirm("Delete this trade? Trades with booking history cannot be deleted."))return;try{await adminApi(`/admin/trades/${encodeURIComponent(t.id)}`,{method:"DELETE"});await adminLoadTrades();}catch(e){alert(e.message);}});
+    actions.append(edit,del);tr.appendChild(actions);tbody.appendChild(tr);
+  });
+  if (!(result.trades || []).length) { const tr=document.createElement("tr"); adminCell(tr,"No trades found"); tbody.appendChild(tr); }
+  table.appendChild(tbody); tableWrap.appendChild(table); area.appendChild(tableWrap);
+}
+
+function adminShowTradeForm() {
+  const area = document.getElementById("adminTradeArea");
+  if (!area) return;
+  area.innerHTML = `
+    <form id="adminTradeForm" class="panel" style="margin-top:16px;display:grid;gap:10px;">
+      <h3>New Trade</h3>
+      <label>Segment <select name="segment"><option>Options</option><option>Commodities</option></select></label>
+      <label>Instrument <input name="instrument" required placeholder="NIFTY"></label>
+      <label>Option type <select name="option_type"><option value="CE">CE</option><option value="PE">PE</option><option value="">Not applicable</option></select></label>
+      <label>Strike <input name="strike_price" type="number" step="any"></label>
+      <label>Entry price <input name="entry_price" type="number" min="0.01" step="any" required></label>
+      <label>Stop loss <input name="stop_loss" type="number" step="any"></label>
+      <label>Target 1 <input name="target_1" type="number" step="any"></label>
+      <label>Target 2 <input name="target_2" type="number" step="any"></label>
+      <label>Target 3 <input name="target_3" type="number" step="any"></label>
+      <label>Lots <input name="lots" type="number" min="1" step="1" value="1" required></label>
+      <label>Total quantity <input name="quantity" type="number" min="1" step="1" required></label>
+      <label>Notes <textarea name="notes" rows="2"></textarea></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn" type="submit">Save Trade</button><button class="outline" type="button" id="cancelAdminTrade">Cancel</button></div>
+    </form>`;
+  document.getElementById("cancelAdminTrade")?.addEventListener("click", () => { area.replaceChildren(); });
+  document.getElementById("adminTradeForm")?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const body = Object.fromEntries(new FormData(form).entries());
+    ["strike_price", "entry_price", "stop_loss", "target_1", "target_2", "target_3", "lots", "quantity"].forEach(k => { if (body[k] === "") body[k] = null; else if (body[k] != null) body[k] = Number(body[k]); });
+    body.lots = Number(body.lots); body.quantity = Number(body.quantity);
+    try { await adminApi("/admin/trades", { method: "POST", body: JSON.stringify(body) }); alert("Trade added successfully."); await adminLoadTrades(); }
+    catch (error) { alert(error.message); }
+  });
+}
+
+async function adminLoadMembers() {
+  const area = document.getElementById("adminMembersArea");
+  if (!area) return;
+  area.textContent = "Loading members…";
+  const result = await adminApi("/admin/members");
+  area.replaceChildren();
+  const tableWrap=document.createElement("div"); tableWrap.className="table-wrap";
+  const table=document.createElement("table"); const thead=document.createElement("thead"); const hr=document.createElement("tr");
+  ["User ID", "Plan", "Period", "Status", "Expires", "Action"].forEach(x=>{const th=document.createElement("th");th.textContent=x;hr.appendChild(th);}); thead.appendChild(hr); table.appendChild(thead);
+  const tbody=document.createElement("tbody");
+  (result.members || []).forEach(m=>{
+    const tr=document.createElement("tr");
+    [m.user_id, m.plan, m.billing_period, m.status, m.expires_at ? new Date(m.expires_at).toLocaleDateString("en-IN") : "—"].forEach(v=>adminCell(tr,v));
+    const td=document.createElement("td"); const btn=document.createElement("button"); btn.className="outline"; btn.type="button"; btn.textContent=m.status === "active" ? "Deactivate" : "Activate";
+    btn.addEventListener("click", async()=>{ try { await adminApi(`/admin/members/${encodeURIComponent(m.id)}`, {method:"PATCH",body:JSON.stringify({status:m.status === "active" ? "cancelled" : "active"})}); await adminLoadMembers(); } catch(e){alert(e.message);} }); td.appendChild(btn); tr.appendChild(td); tbody.appendChild(tr);
+  });
+  if (!(result.members || []).length) {const tr=document.createElement("tr");adminCell(tr,"No memberships found");tbody.appendChild(tr);}
+  table.appendChild(tbody);tableWrap.appendChild(table);area.appendChild(tableWrap);
+}
+
 // PAGE INITIALIZATION
 document.addEventListener("DOMContentLoaded", () => {
   const loginModal = $("#loginModal");
@@ -1032,21 +1169,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (error) throw error;
 
-        $("#adminDashboard")
-          ?.style.setProperty("display", "none");
-
-        window.scrollTo({
-          top: 0,
-          behavior: "smooth"
-        });
-
-        alert("Admin logged out successfully.");
+        window.location.reload();
 
       } catch (error) {
         alert(error.message || "Logout failed.");
       }
     }
   );
+
+  // Admin dashboard actions
+  $("#addTradeBtn")?.addEventListener("click", adminShowTradeForm);
+  $("#viewTradesBtn")?.addEventListener("click", () => adminLoadTrades().catch(e => alert(e.message)));
+  $("#manageMembersBtn")?.addEventListener("click", () => adminLoadMembers().catch(e => alert(e.message)));
 
   // Admin popup
   $("#closeModal")?.addEventListener("click", () => {
@@ -1089,6 +1223,9 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   });
+
+  // Admin Login is intentionally hidden for all public visitors.
+  setAdminNavState(false);
 
   const year = $("#year");
 
