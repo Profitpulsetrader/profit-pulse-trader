@@ -1143,7 +1143,7 @@ async function adminLoadMembers() {
 }
 
 // PAGE INITIALIZATION
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   const loginModal = $("#loginModal");
   const memberModal = $("#memberModal");
   // REMEMBER MEMBER EMAIL
