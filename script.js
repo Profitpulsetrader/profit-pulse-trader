@@ -1052,14 +1052,57 @@ async function adminLoadTrades() {
   area.textContent = "Loading trades…";
   const result = await adminApi("/admin/trades?status=all&limit=300");
   area.replaceChildren();
+  const selectedTradeIds = new Set();
+  const bulkBar = document.createElement("div");
+  bulkBar.style.cssText = "display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px;";
+  const selectedCount = document.createElement("strong");
+  selectedCount.textContent = "0 selected";
+  const bulkDelete = document.createElement("button");
+  bulkDelete.type = "button"; bulkDelete.className = "outline"; bulkDelete.textContent = "Delete Selected"; bulkDelete.disabled = true;
+  bulkBar.append(selectedCount, bulkDelete);
+  area.appendChild(bulkBar);
+
   const tableWrap = document.createElement("div"); tableWrap.className = "table-wrap";
   const table = document.createElement("table");
   const head = document.createElement("tr");
+  const selectAllCell = document.createElement("th");
+  const selectAll = document.createElement("input"); selectAll.type = "checkbox"; selectAll.setAttribute("aria-label", "Select all trades");
+  selectAllCell.appendChild(selectAll); head.appendChild(selectAllCell);
   ["Date", "Trade", "Entry", "SL", "Lots", "Qty", "P&L", "Status", "Actions"].forEach(x => { const th=document.createElement("th"); th.textContent=x; head.appendChild(th); });
   const thead=document.createElement("thead"); thead.appendChild(head); table.appendChild(thead);
   const tbody=document.createElement("tbody");
-  (result.trades || []).forEach(t => {
+  const tradeRows = result.trades || [];
+  const refreshSelection = () => {
+    selectedCount.textContent = `${selectedTradeIds.size} selected`;
+    bulkDelete.disabled = selectedTradeIds.size === 0;
+    selectAll.checked = tradeRows.length > 0 && selectedTradeIds.size === tradeRows.length;
+    selectAll.indeterminate = selectedTradeIds.size > 0 && selectedTradeIds.size < tradeRows.length;
+  };
+  selectAll.addEventListener("change", () => {
+    tradeRows.forEach(t => selectAll.checked ? selectedTradeIds.add(String(t.id)) : selectedTradeIds.delete(String(t.id)));
+    tbody.querySelectorAll("input[data-trade-select]").forEach(cb => { cb.checked = selectAll.checked; });
+    refreshSelection();
+  });
+  bulkDelete.addEventListener("click", async () => {
+    const ids = [...selectedTradeIds];
+    if (!ids.length) return;
+    if (!confirm(`Delete ${ids.length} selected trade(s)? Trades with booking history cannot be deleted. Telegram event history will be preserved.`)) return;
+    bulkDelete.disabled = true;
+    try {
+      const response = await adminApi("/admin/trades/bulk-delete", { method: "POST", body: JSON.stringify({ trade_ids: ids }) });
+      alert(`${response.deleted || ids.length} trade(s) deleted successfully.`);
+      await adminLoadTrades();
+    } catch (e) {
+      alert(e.message);
+      bulkDelete.disabled = false;
+    }
+  });
+  tradeRows.forEach(t => {
     const tr=document.createElement("tr");
+    const selectCell=document.createElement("td");
+    const selectBox=document.createElement("input"); selectBox.type="checkbox"; selectBox.dataset.tradeSelect="true"; selectBox.setAttribute("aria-label", `Select trade ${t.instrument || t.id}`);
+    selectBox.addEventListener("change", () => { if(selectBox.checked) selectedTradeIds.add(String(t.id)); else selectedTradeIds.delete(String(t.id)); refreshSelection(); });
+    selectCell.appendChild(selectBox); tr.appendChild(selectCell);
     const label=[t.instrument, t.strike_price, t.option_type].filter(Boolean).join(" ");
     [t.trade_date, label, t.entry_price, t.stop_loss, t.lots, t.quantity, formatINR(t.pnl), t.status].forEach(v=>adminCell(tr,v));
     const actions=document.createElement("td");
@@ -1086,7 +1129,7 @@ async function adminLoadTrades() {
     del.addEventListener("click",async()=>{if(!confirm("Delete this trade? Trades with booking history cannot be deleted."))return;try{await adminApi(`/admin/trades/${encodeURIComponent(t.id)}`,{method:"DELETE"});await adminLoadTrades();}catch(e){alert(e.message);}});
     actions.append(edit,book,history,del);tr.appendChild(actions);tbody.appendChild(tr);
   });
-  if (!(result.trades || []).length) { const tr=document.createElement("tr"); adminCell(tr,"No trades found"); tbody.appendChild(tr); }
+  if (!tradeRows.length) { const tr=document.createElement("tr"); adminCell(tr,"No trades found"); tbody.appendChild(tr); }
   table.appendChild(tbody); tableWrap.appendChild(table); area.appendChild(tableWrap);
 }
 
