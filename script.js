@@ -816,6 +816,79 @@ async function loadMemberTrades(accessToken) {
   return { trades: allTrades, bookings: allBookings };
 }
 
+// Member-only live trade refresh: update the journal without reloading the page.
+let memberTradeRefreshTimer = null;
+let memberTradeRefreshInFlight = false;
+
+async function refreshMemberTradeUpdates(panel, accessToken) {
+  if (!panel?.isConnected || document.hidden || memberTradeRefreshInFlight) return;
+  memberTradeRefreshInFlight = true;
+  try {
+    const response = await fetch(
+      "https://profit-pulse-trader-backend.onrender.com/member/trades?limit=100&offset=0",
+      { method: "GET", headers: { Authorization: `Bearer ${accessToken}` } }
+    );
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        window.clearInterval(memberTradeRefreshTimer);
+        memberTradeRefreshTimer = null;
+      }
+      throw new Error(result.message || `Trade refresh failed (${response.status}).`);
+    }
+
+    const latestTrades = result.trades || [];
+    const latestBookings = result.bookings || [];
+    const oldTrades = panel._memberTrades || [];
+    const oldBookings = panel._memberBookings || [];
+    const tradeMap = new Map(oldTrades.map(trade => [String(trade.id), trade]));
+    latestTrades.forEach(trade => tradeMap.set(String(trade.id), {
+      ...(tradeMap.get(String(trade.id)) || {}),
+      ...trade
+    }));
+    const latestIds = new Set(latestTrades.map(trade => String(trade.id)));
+    const mergedTrades = [
+      ...latestTrades.map(trade => tradeMap.get(String(trade.id))),
+      ...oldTrades.filter(trade => !latestIds.has(String(trade.id)))
+    ];
+
+    const bookingMap = new Map(oldBookings.map(booking => [String(booking.id), booking]));
+    latestBookings.forEach(booking => bookingMap.set(String(booking.id), {
+      ...(bookingMap.get(String(booking.id)) || {}),
+      ...booking
+    }));
+
+    panel._memberTrades = mergedTrades;
+    panel._memberBookings = [...bookingMap.values()];
+    renderMemberDashboard(panel, panel._memberTrades, panel._memberBookings);
+    renderPremiumTradeJournal(
+      panel,
+      panel._memberTrades,
+      panel._memberBookings,
+      panel.dataset.tradeFilter || "all"
+    );
+    const status = panel.querySelector("#memberAutoRefreshStatus");
+    if (status) status.textContent = "Auto-refresh: ON · Updated " +
+      new Date().toLocaleTimeString("en-IN");
+  } catch (error) {
+    console.warn("Member auto-refresh:", error.message);
+    const status = panel.querySelector("#memberAutoRefreshStatus");
+    if (status) status.textContent = "Auto-refresh: ON · Latest update unavailable";
+  } finally {
+    memberTradeRefreshInFlight = false;
+  }
+}
+
+function startMemberTradeAutoRefresh(panel, accessToken) {
+  window.clearInterval(memberTradeRefreshTimer);
+  memberTradeRefreshTimer = window.setInterval(
+    () => refreshMemberTradeUpdates(panel, accessToken),
+    10000
+  );
+  const status = panel.querySelector("#memberAutoRefreshStatus");
+  if (status) status.textContent = "Auto-refresh: ON · Every 10 seconds";
+}
+
 // MEMBER LOGIN
 
 async function memberLogin(existingSession = null, silent = false) {
@@ -942,6 +1015,10 @@ async function memberLogin(existingSession = null, silent = false) {
   Overall realized P&L includes partial bookings on active calls.
   Weekly and monthly P&L are calculated from actual booking dates.
 </p>
+
+      <p class="muted" id="memberAutoRefreshStatus" aria-live="polite" style="margin-top:12px;">
+        Auto-refresh: ON · Every 10 seconds
+      </p>
 
       <div id="premiumJournal" style="margin-top:32px;">
         <div class="panel-head">
@@ -1104,8 +1181,11 @@ document.addEventListener("keydown", (event) => {
 
     try {const { trades, bookings } = await loadMemberTrades(accessToken);
 
+      panel._memberTrades = trades;
+      panel._memberBookings = bookings;
       renderMemberDashboard(panel, trades, bookings);
       renderPremiumTradeJournal(panel, trades, bookings);
+      startMemberTradeAutoRefresh(panel, accessToken);
 
     } catch (journalError) {
       console.error("Member dashboard:", journalError);
