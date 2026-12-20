@@ -989,3 +989,33 @@ table td, table th { border-color: rgba(190,205,255,.10); }
     padding: 22px 18px max(26px, env(safe-area-inset-bottom));
   }
 }
+
+
+/* Hard fix: scroll the payment overlay itself (Android Chrome nested-grid workaround) */
+#paymentModal.modal.show {
+  display: block !important;
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  overflow-x: hidden !important;
+  overflow-y: scroll !important;
+  padding: 14px 10px 40px !important;
+  box-sizing: border-box !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior-y: contain !important;
+  touch-action: pan-y !important;
+}
+#paymentModal.modal.show .modal-box {
+  display: block !important;
+  position: relative !important;
+  width: min(620px, 100%) !important;
+  max-height: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+  margin: 0 auto 24px !important;
+  box-sizing: border-box !important;
+  touch-action: pan-y !important;
+}
