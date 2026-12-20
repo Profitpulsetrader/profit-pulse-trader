@@ -1646,6 +1646,15 @@ async function openPaymentApplication(planCode) {
   }
   const amount = document.getElementById("paymentAmount");
   if (amount) amount.textContent = formatINR(price);
+  const paymentForm = document.getElementById("paymentApplicationForm");
+  if (paymentForm) {
+    paymentForm.dataset.couponCode = "";
+    paymentForm.dataset.planCode = planCode;
+  }
+  const couponInput = document.getElementById("paymentCouponCode");
+  if (couponInput) couponInput.value = "";
+  const couponMessage = document.getElementById("paymentCouponMessage");
+  if (couponMessage) couponMessage.textContent = "";
   const email = document.getElementById("paymentEmail");
   if (email && user.email) email.value = user.email;
   const name = document.getElementById("paymentFullName");
@@ -1703,64 +1712,50 @@ function showPaymentStatusAnimation(kind) {
   });
 }
 
-async function applyPaymentCoupon() { const form=document.getElementById('paymentApplicationForm'); const code=String(document.getElementById('paymentCouponCode')?.value||'').trim().toUpperCase(); const message=document.getElementById('paymentCouponMessage'); if(!code||!form?.dataset.planCode){if(message)message.textContent='Enter a coupon code.';return;} const client=await loadSupabase(); const {data}=await client.auth.getSession(); const token=data?.session?.access_token; if(!token)throw new Error('Please sign in again.'); const url='https://profit-pulse-trader-backend.onrender.com/payments/coupon-preview?code='+encodeURIComponent(code)+'&plan_code='+encodeURIComponent(form.dataset.planCode); const response=await fetch(url,{headers:{Authorization:'Bearer '+token}}); const result=await response.json().catch(()=>({})); if(!response.ok)throw new Error(result.message||'Coupon is not valid.'); form.dataset.couponCode=result.code; document.getElementById('paymentAmount').textContent=formatINR(result.final_amount); const uri='upi://pay?'+new URLSearchParams({pa:PAYMENT_UPI_ID,pn:PAYMENT_PAYEE_NAME,am:Number(result.final_amount).toFixed(2),cu:'INR',tn:'Profit Pulse membership'}).toString(); document.getElementById('paymentUpiQr').src='https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data='+encodeURIComponent(uri); document.getElementById('openUpiApp').onclick=()=>{window.location.href=uri;}; if(message)message.textContent='Coupon applied. Discount '+formatINR(result.discount_amount)+'; payable '+formatINR(result.final_amount)+'.'; }
-
-async function submitPaymentApplication(event) {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const button = document.getElementById("submitPaymentApplication");
-  const message = document.getElementById("paymentFormMessage");
-  const file = document.getElementById("paymentScreenshot")?.files?.[0];
-  const code = form.dataset.planCode;
-  if (!file || file.size > 5 * 1024 * 1024 || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    if (message) message.textContent = "Choose a JPG, PNG or WEBP screenshot up to 5 MB.";
+async function applyPaymentCoupon() {
+  const form = document.getElementById("paymentApplicationForm");
+  const code = String(document.getElementById("paymentCouponCode")?.value || "").trim().toUpperCase();
+  const message = document.getElementById("paymentCouponMessage");
+  const price = PAYMENT_PRICES[form?.dataset.planCode];
+  if (!code || !form?.dataset.planCode) {
+    if (message) message.textContent = "Enter a coupon code.";
     return;
   }
-  const client = await loadSupabase();
-  const { data } = await client.auth.getSession();
-  const token = data?.session?.access_token;
-  if (!token) { if (message) message.textContent = "Please sign in again."; return; }
-  button.disabled = true;
-  button.textContent = "Submitting…";
-  if (message) message.textContent = "Uploading secure payment evidence…";
+  // Clear any previously applied coupon before validating the new code.
+  form.dataset.couponCode = "";
+  if (price) document.getElementById("paymentAmount").textContent = formatINR(price);
   try {
-    const screenshotDataUrl = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => reject(new Error("Unable to read screenshot."));
-      reader.readAsDataURL(file);
-    });
-    const formData = new FormData(form);
-    const parts = paymentPlanParts(code);
-    const payload = {
-      full_name: formData.get("full_name"),
-      email: formData.get("email"),
-      whatsapp_number: formData.get("whatsapp_number"),
-      telegram_username: formData.get("telegram_username"),
-      requested_start_date: formData.get("requested_start_date"),
-      utr_reference: formData.get("utr_reference"),
-      plan: parts.plan,
-      billing_period: parts.billing_period,
-      screenshot_data_url: screenshotDataUrl,
-      coupon_code: form.dataset.couponCode || ''
-    };
-    const response = await fetch("https://profit-pulse-trader-backend.onrender.com/payments/applications", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-      body: JSON.stringify(payload)
-    });
+    const client = await loadSupabase();
+    const { data } = await client.auth.getSession();
+    const token = data?.session?.access_token;
+    if (!token) throw new Error("Please sign in again.");
+    const url = "https://profit-pulse-trader-backend.onrender.com/payments/coupon-preview?code=" +
+      encodeURIComponent(code) + "&plan_code=" + encodeURIComponent(form.dataset.planCode);
+    const response = await fetch(url, { headers: { Authorization: "Bearer " + token } });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.message || "Application submission failed.");
-    document.getElementById("paymentModal")?.classList.remove("show");
-    document.getElementById("paymentModal")?.setAttribute("aria-hidden", "true");
-    await showPaymentStatusAnimation("pending");
-    form.reset();
-    form.dataset.planCode = code;
+    if (!response.ok) throw new Error(result.message || "Coupon is not valid.");
+    form.dataset.couponCode = result.code;
+    document.getElementById("paymentAmount").textContent = formatINR(result.final_amount);
+    const uri = "upi://pay?" + new URLSearchParams({
+      pa: PAYMENT_UPI_ID, pn: PAYMENT_PAYEE_NAME, am: Number(result.final_amount).toFixed(2),
+      cu: "INR", tn: "Profit Pulse membership"
+    }).toString();
+    document.getElementById("paymentUpiQr").src =
+      "https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=" + encodeURIComponent(uri);
+    document.getElementById("openUpiApp").onclick = () => { window.location.href = uri; };
+    if (message) message.textContent = "Coupon applied. Discount " +
+      formatINR(result.discount_amount) + "; payable " + formatINR(result.final_amount) + ".";
   } catch (error) {
-    if (message) message.textContent = error.message || "Unable to submit application.";
-  } finally {
-    button.disabled = false;
-    button.textContent = "Submit payment application";
+    if (price) {
+      const uri = "upi://pay?" + new URLSearchParams({
+        pa: PAYMENT_UPI_ID, pn: PAYMENT_PAYEE_NAME, am: Number(price).toFixed(2),
+        cu: "INR", tn: "Profit Pulse " + paymentPlanTitle(form.dataset.planCode)
+      }).toString();
+      document.getElementById("paymentUpiQr").src =
+        "https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=" + encodeURIComponent(uri);
+      document.getElementById("openUpiApp").onclick = () => { window.location.href = uri; };
+    }
+    if (message) message.textContent = error.message || "Coupon is not valid.";
   }
 }
 
