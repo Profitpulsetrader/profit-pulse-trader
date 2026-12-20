@@ -629,3 +629,199 @@ select option {
 @media (prefers-reduced-motion: reduce) {
   #adminDashboard .card { transition: none; }
 }
+
+
+/* ===== PROFIT PULSE COMPLETE PREMIUM GLASS EXPERIENCE ===== */
+:root {
+  color-scheme: dark;
+  --ppt-glass: rgba(255,255,255,.065);
+  --ppt-glass-strong: rgba(255,255,255,.095);
+  --ppt-line: rgba(190,205,255,.16);
+  --ppt-text-soft: #aeb9d2;
+  --ppt-violet: #a99cff;
+  --ppt-teal: #75e5d5;
+}
+body {
+  background:
+    radial-gradient(ellipse at 88% 4%, rgba(92,76,190,.14), transparent 34%),
+    radial-gradient(ellipse at 4% 58%, rgba(0,166,165,.08), transparent 30%),
+    #080d18;
+}
+.top {
+  background: rgba(8,13,25,.78);
+  border-bottom-color: rgba(190,205,255,.12);
+  box-shadow: 0 10px 35px rgba(0,0,0,.18);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+.logo {
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgba(218,177,83,.20);
+}
+.hero {
+  background:
+    radial-gradient(ellipse at 78% 26%, rgba(111,94,255,.17), transparent 48%),
+    radial-gradient(ellipse at 16% 92%, rgba(0,190,180,.08), transparent 40%);
+}
+.hero-card, .panel, .plan, .stats article, .hero-card,
+.section > .panel, .section > .stats article {
+  border: 1px solid var(--ppt-line);
+  background: linear-gradient(145deg, rgba(255,255,255,.085), rgba(255,255,255,.025));
+  box-shadow: 0 18px 44px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.10);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.hero-card, .panel, .plan { border-radius: 20px; }
+.plan {
+  transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+.plan:hover {
+  transform: translateY(-4px);
+  border-color: rgba(169,156,255,.45);
+  box-shadow: 0 22px 46px rgba(0,0,0,.30), 0 0 25px rgba(120,100,255,.09);
+}
+.featured {
+  border-color: rgba(221,183,100,.68);
+  box-shadow: 0 18px 44px rgba(0,0,0,.26), 0 0 26px rgba(211,169,83,.08);
+}
+.btn {
+  border-radius: 12px;
+  transition: transform .18s ease, filter .18s ease, box-shadow .18s ease;
+}
+.btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+.outline {
+  border-radius: 12px;
+  border-color: rgba(205,174,105,.55);
+  background: rgba(255,255,255,.025);
+}
+.stats article {
+  border-radius: 16px;
+}
+.panel { overflow: hidden; }
+.panel-head {
+  border-bottom: 1px solid rgba(190,205,255,.08);
+}
+.table-wrap {
+  scrollbar-color: rgba(156,145,255,.45) rgba(10,15,29,.5);
+}
+table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: rgba(15,22,42,.96);
+  backdrop-filter: blur(12px);
+}
+table td, table th { border-color: rgba(190,205,255,.10); }
+.modal {
+  background: rgba(3,6,14,.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.modal-box {
+  border: 1px solid rgba(190,205,255,.20);
+  background: linear-gradient(145deg, rgba(26,34,58,.96), rgba(12,18,34,.97));
+  box-shadow: 0 28px 90px rgba(0,0,0,.52), inset 0 1px 0 rgba(255,255,255,.12);
+  border-radius: 20px;
+}
+
+/* Member dashboard: glass account, metrics and journal */
+#memberAccount {
+  border: 1px solid rgba(190,205,255,.19);
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 90% 0%, rgba(102,88,225,.15), transparent 42%),
+    linear-gradient(145deg, rgba(255,255,255,.085), rgba(255,255,255,.025));
+  box-shadow: 0 22px 55px rgba(0,0,0,.27), inset 0 1px 0 rgba(255,255,255,.13);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  padding: 22px;
+}
+#memberAccount > .panel-head h3,
+#memberAccount #premiumJournal h3 {
+  color: #f2f1ff;
+  font-size: 20px;
+}
+#memberAccount .eyebrow { color: #b6aaff; }
+#memberAccount .stats { gap: 12px; }
+#memberAccount .stats article {
+  min-width: 0;
+  border-radius: 16px;
+  border: 1px solid rgba(190,205,255,.15);
+  background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.025));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10);
+}
+#memberAccount .stats article b {
+  display: block;
+  margin-top: 6px;
+  color: #f2f3ff;
+  font-size: clamp(17px, 2vw, 25px);
+  overflow-wrap: anywhere;
+}
+#memberAccount .member-metrics article b { font-size: clamp(22px, 3vw, 30px); }
+#memberAccount .pill.gold {
+  background: rgba(39,205,151,.10);
+  border-color: rgba(72,218,170,.35);
+  color: #86ebc5;
+}
+#memberAccount #premiumJournal {
+  border: 1px solid rgba(190,205,255,.13);
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgba(8,13,27,.38);
+}
+#memberAccount #premiumJournal .panel-head { padding: 18px 20px; }
+#memberAccount #premiumJournal table { min-width: 1120px; }
+#memberAccount #premiumJournal th {
+  background: rgba(17,23,46,.97);
+  color: #c7c4f0;
+}
+#memberAccount #premiumJournal td { color: #e4e8f6; }
+#memberAccount #premiumJournal tr:hover td { background: rgba(142,128,255,.055); }
+#memberAccount #memberAutoRefreshStatus {
+  display: inline-flex;
+  padding: 7px 11px;
+  border: 1px solid rgba(117,229,213,.16);
+  border-radius: 999px;
+  background: rgba(0,180,165,.055);
+  color: #91dacf;
+  font-size: 11px;
+}
+#memberAccount .table-wrap { border-radius: 0 0 18px 18px; }
+
+/* Admin generated trade/member tools inherit the same visual language */
+#adminDashboard #adminTradeArea,
+#adminDashboard #adminMembersArea,
+#adminDashboard #adminNotificationArea,
+#adminDashboard #adminReportsArea {
+  margin-top: 16px;
+  color: #e6e9f7;
+}
+#adminDashboard #adminTradeArea > *,
+#adminDashboard #adminMembersArea > *,
+#adminDashboard #adminNotificationArea > *,
+#adminDashboard #adminReportsArea > * {
+  max-width: 100%;
+}
+#adminDashboard .table-wrap,
+#adminDashboard #adminTradeArea table,
+#adminDashboard #adminMembersArea table {
+  border-radius: 14px;
+  overflow: auto;
+}
+#adminDashboard input:focus,
+#adminDashboard select:focus,
+#adminDashboard textarea:focus,
+.modal-box input:focus {
+  outline: 2px solid rgba(169,156,255,.55);
+  outline-offset: 1px;
+}
+@media (max-width: 640px) {
+  #memberAccount { padding: 15px; border-radius: 17px; }
+  #memberAccount .stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #memberAccount .stats article { padding: 13px; }
+  #memberAccount .panel-head { align-items: flex-start; }
+  .hero-card, .panel, .plan { border-radius: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
