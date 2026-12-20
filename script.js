@@ -1478,61 +1478,137 @@ function adminShowTradeForm() {
 async function adminLoadMembers() {
   const area = document.getElementById("adminMembersArea");
   if (!area) return;
-  area.textContent = "Loading members…";
+  area.innerHTML = '<p class="admin-members-loading">Loading memberships…</p>';
   const result = await adminApi("/admin/members");
   area.replaceChildren();
-  const tableWrap=document.createElement("div"); tableWrap.className="table-wrap";
-  const table=document.createElement("table"); const thead=document.createElement("thead"); const hr=document.createElement("tr");
-  ["User ID", "Plan", "Period", "Status", "Expires", "Action"].forEach(x=>{const th=document.createElement("th");th.textContent=x;hr.appendChild(th);}); thead.appendChild(hr); table.appendChild(thead);
-  const tbody=document.createElement("tbody");
-  (result.members || []).forEach(m=>{
-    const tr=document.createElement("tr");
-    adminCell(tr,m.user_id);
 
-    const planCell=document.createElement("td");
-    const planSelect=document.createElement("select");
-    planSelect.setAttribute("aria-label","Membership plan");
-    [
-      ["Options","Options"],
-      ["Commodities","Commodities"],
-      ["Options + Commodities","Options + Commodities"]
-    ].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;planSelect.appendChild(option);});
-    const storedPlan=String(m.plan||"").toLowerCase();
-    planSelect.value=storedPlan.includes("option")&&storedPlan.includes("commodit")?"Options + Commodities":storedPlan.includes("commodit")?"Commodities":"Options";
-    planCell.appendChild(planSelect); tr.appendChild(planCell);
+  const heading = document.createElement("div");
+  heading.className = "admin-members-heading";
+  const headingTitle = document.createElement("strong");
+  headingTitle.textContent = "Member subscriptions";
+  const headingCount = document.createElement("span");
+  headingCount.textContent = `${(result.members || []).length} records`;
+  heading.append(headingTitle, headingCount);
+  area.appendChild(heading);
 
-    const periodCell=document.createElement("td");
-    const periodSelect=document.createElement("select");
-    periodSelect.setAttribute("aria-label","Billing period");
-    [["monthly","Monthly"],["quarterly","Quarterly"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;periodSelect.appendChild(option);});
-    periodSelect.value=String(m.billing_period||"").toLowerCase().includes("quarter")?"quarterly":"monthly";
-    periodCell.appendChild(periodSelect); tr.appendChild(periodCell);
+  const list = document.createElement("div");
+  list.className = "admin-members-list";
+  (result.members || []).forEach(m => {
+    const card = document.createElement("article");
+    card.className = "admin-member-card";
 
-    adminCell(tr,m.status);
-    adminCell(tr,m.expires_at ? new Date(m.expires_at).toLocaleDateString("en-IN") : "—");
+    const top = document.createElement("div");
+    top.className = "admin-member-top";
+    const identity = document.createElement("div");
+    identity.className = "admin-member-identity";
+    const label = document.createElement("span");
+    label.className = "admin-member-label";
+    label.textContent = "MEMBER ACCOUNT";
+    const userId = document.createElement("strong");
+    userId.className = "admin-member-id";
+    userId.textContent = m.user_id || "Unknown user";
+    identity.append(label, userId);
+    const status = document.createElement("span");
+    status.className = "admin-member-status " + (m.status === "active" ? "is-active" : "is-inactive");
+    status.textContent = String(m.status || "unknown").toUpperCase();
+    top.append(identity, status);
+    card.appendChild(top);
 
-    const td=document.createElement("td");
-    const save=document.createElement("button");
-    save.className="btn"; save.type="button"; save.textContent="Save Plan";
-    save.addEventListener("click",async()=>{
-      if(!confirm(`Change this member to ${planSelect.value} (${periodSelect.value})? Existing expiry date and status will remain unchanged.`))return;
-      save.disabled=true;
-      try{
-        await adminApi(`/admin/members/${encodeURIComponent(m.id)}`,{
-          method:"PATCH",
-          body:JSON.stringify({plan:planSelect.value,billing_period:periodSelect.value})
+    const fields = document.createElement("div");
+    fields.className = "admin-member-fields";
+    const makeField = (caption, control) => {
+      const wrap = document.createElement("label");
+      wrap.className = "admin-member-field";
+      const name = document.createElement("span");
+      name.textContent = caption;
+      wrap.append(name, control);
+      fields.appendChild(wrap);
+    };
+
+    const planSelect = document.createElement("select");
+    planSelect.setAttribute("aria-label", "Membership plan");
+    [["Options","Options"],["Commodities","Commodities"],["Options + Commodities","Options + Commodities"]]
+      .forEach(([value,text]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = text;
+        planSelect.appendChild(option);
+      });
+    const storedPlan = String(m.plan || "").toLowerCase();
+    planSelect.value = storedPlan.includes("option") && storedPlan.includes("commodit")
+      ? "Options + Commodities" : storedPlan.includes("commodit") ? "Commodities" : "Options";
+    makeField("ACCESS PLAN", planSelect);
+
+    const periodSelect = document.createElement("select");
+    periodSelect.setAttribute("aria-label", "Billing period");
+    [["monthly","Monthly"],["quarterly","Quarterly"]].forEach(([value,text]) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = text;
+      periodSelect.appendChild(option);
+    });
+    periodSelect.value = String(m.billing_period || "").toLowerCase().includes("quarter") ? "quarterly" : "monthly";
+    makeField("BILLING CYCLE", periodSelect);
+
+    const expiry = document.createElement("div");
+    expiry.className = "admin-member-expiry";
+    const expiryLabel = document.createElement("span");
+    expiryLabel.textContent = "CURRENT EXPIRY";
+    const expiryValue = document.createElement("strong");
+    expiryValue.textContent = m.expires_at ? new Date(m.expires_at).toLocaleDateString("en-IN", {day:"2-digit",month:"short",year:"numeric"}) : "—";
+    expiry.append(expiryLabel, expiryValue);
+    fields.appendChild(expiry);
+    card.appendChild(fields);
+
+    const actions = document.createElement("div");
+    actions.className = "admin-member-actions";
+    const save = document.createElement("button");
+    save.className = "btn";
+    save.type = "button";
+    save.textContent = "Save changes";
+    save.addEventListener("click", async () => {
+      if (!confirm(`Change this member to ${planSelect.value} (${periodSelect.value})? Existing expiry date and status will remain unchanged.`)) return;
+      save.disabled = true;
+      save.textContent = "Saving…";
+      try {
+        await adminApi(`/admin/members/${encodeURIComponent(m.id)}`, {
+          method: "PATCH",
+          body: JSON.stringify({plan: planSelect.value, billing_period: periodSelect.value})
         });
         alert("Membership plan updated. Ask the member to log out and log in again to refresh access.");
         await adminLoadMembers();
-      }catch(e){alert(e.message);save.disabled=false;}
+      } catch (e) {
+        alert(e.message);
+        save.disabled = false;
+        save.textContent = "Save changes";
+      }
     });
-    const toggle=document.createElement("button");
-    toggle.className="outline"; toggle.type="button"; toggle.textContent=m.status==="active"?"Deactivate":"Activate"; toggle.style.marginLeft="6px";
-    toggle.addEventListener("click",async()=>{try{await adminApi(`/admin/members/${encodeURIComponent(m.id)}`,{method:"PATCH",body:JSON.stringify({status:m.status==="active"?"cancelled":"active"})});await adminLoadMembers();}catch(e){alert(e.message);}});
-    td.append(save,toggle); tr.appendChild(td); tbody.appendChild(tr);
+
+    const toggle = document.createElement("button");
+    toggle.className = "outline";
+    toggle.type = "button";
+    toggle.textContent = m.status === "active" ? "Deactivate" : "Activate";
+    toggle.addEventListener("click", async () => {
+      try {
+        await adminApi(`/admin/members/${encodeURIComponent(m.id)}`, {
+          method: "PATCH",
+          body: JSON.stringify({status: m.status === "active" ? "cancelled" : "active"})
+        });
+        await adminLoadMembers();
+      } catch (e) { alert(e.message); }
+    });
+    actions.append(save, toggle);
+    card.appendChild(actions);
+    list.appendChild(card);
   });
-  if (!(result.members || []).length) {const tr=document.createElement("tr");adminCell(tr,"No memberships found");tbody.appendChild(tr);}
-  table.appendChild(tbody);tableWrap.appendChild(table);area.appendChild(tableWrap);
+
+  if (!(result.members || []).length) {
+    const empty = document.createElement("div");
+    empty.className = "admin-members-empty";
+    empty.textContent = "No memberships found yet.";
+    list.appendChild(empty);
+  }
+  area.appendChild(list);
 }
 
 // PAGE INITIALIZATION
