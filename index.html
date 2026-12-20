@@ -395,6 +395,35 @@
   </div>
 </div>
 
+
+<!-- MANUAL UPI PAYMENT APPLICATION -->
+<div class="modal" id="paymentModal" aria-hidden="true">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="paymentTitle">
+    <button class="x" id="closePayment" type="button" aria-label="Close">×</button>
+    <p class="eyebrow">SECURE MANUAL UPI PAYMENT</p>
+    <h2 id="paymentTitle">Complete membership application</h2>
+    <div class="card" style="margin:12px 0;padding:14px;background:#111827;color:#fff;">
+      <p style="margin:0 0 6px;color:#d6b56d;">PAY TO: TEJAS KUMAR</p>
+      <strong style="font-size:20px;">9695823784@ybl</strong>
+      <p class="fine" style="color:#ddd;">Pay the exact amount shown below. Membership is activated only after bank-credit verification.</p>
+      <strong id="paymentAmount" style="font-size:24px;">₹—</strong>
+      <button class="btn" id="openUpiApp" type="button" style="margin-top:10px;">Open UPI app</button>
+    </div>
+    <form id="paymentApplicationForm">
+      <label>Full name<input name="full_name" id="paymentFullName" required maxlength="120" autocomplete="name"></label>
+      <label>Email<input name="email" id="paymentEmail" type="email" required maxlength="254" autocomplete="email"></label>
+      <label>WhatsApp number<input name="whatsapp_number" required maxlength="20" inputmode="tel" placeholder="10-digit mobile number"></label>
+      <label>Telegram username<input name="telegram_username" required maxlength="64" placeholder="@username"></label>
+      <label>Preferred membership start date<input name="requested_start_date" id="paymentStartDate" type="date" required></label>
+      <label>UPI UTR / reference number (optional)<input name="utr_reference" maxlength="64" placeholder="Enter UTR if available"></label>
+      <label>Payment screenshot (JPG, PNG or WEBP, max 5 MB)<input name="payment_screenshot" id="paymentScreenshot" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+      <p class="fine">A screenshot is not proof of bank credit. Your application remains pending until verified by the admin.</p>
+      <button class="btn" id="submitPaymentApplication" type="submit">Submit payment application</button>
+      <p id="paymentFormMessage" class="fine" role="status"></p>
+    </form>
+  </div>
+</div>
+
 <!-- MAIN WEBSITE SCRIPT -->
 <script src="script.js?v=18"></script>
 
