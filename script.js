@@ -1101,6 +1101,19 @@ async function memberLogin(existingSession = null, silent = false) {
         </article>
       </div>
 
+      <section class="member-payment-history" style="margin-top:24px;">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">PAYMENT RECORDS</p>
+            <h3>My Membership Applications</h3>
+            <p class="muted">Track submitted payment applications and their review status.</p>
+          </div>
+        </div>
+        <div id="memberPaymentApplications" class="member-payment-list">
+          <p class="muted">Loading payment history…</p>
+        </div>
+      </section>
+
       <div class="panel-head" style="margin-top:28px;">
         <div>
           <p class="eyebrow">PERFORMANCE OVERVIEW</p>
@@ -1191,6 +1204,51 @@ async function memberLogin(existingSession = null, silent = false) {
       membership.expires_at
         ? new Date(membership.expires_at).toLocaleDateString("en-IN")
         : "—";
+
+    // Load this account's own payment application history.
+    try {
+      const historyResponse = await fetch(
+        "https://profit-pulse-trader-backend.onrender.com/payments/my-applications",
+        { headers: { Authorization: "Bearer " + accessToken } }
+      );
+      const historyResult = await historyResponse.json().catch(() => ({}));
+      if (!historyResponse.ok) throw new Error(historyResult.message || "Payment history unavailable.");
+      const historyArea = panel.querySelector("#memberPaymentApplications");
+      historyArea.replaceChildren();
+      const applications = historyResult.applications || [];
+      if (!applications.length) {
+        const empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "No payment applications found for this account.";
+        historyArea.appendChild(empty);
+      } else {
+        applications.forEach(application => {
+          const item = document.createElement("article");
+          item.className = "member-payment-item";
+          const title = document.createElement("strong");
+          const planNames = { options: "Options", commodities: "Commodities", combo: "Options + Commodities" };
+          title.textContent = (planNames[application.plan] || application.plan || "Membership") +
+            " · " + (application.billing_period || "");
+          const details = document.createElement("p");
+          details.textContent = formatINR(application.expected_amount) + " · Submitted " +
+            new Date(application.submitted_at).toLocaleDateString("en-IN");
+          const status = document.createElement("span");
+          status.className = "member-payment-status status-" + String(application.status || "pending").toLowerCase();
+          status.textContent = String(application.status || "pending").toUpperCase();
+          item.append(title, details, status);
+          if (application.admin_note) {
+            const note = document.createElement("p");
+            note.className = "muted";
+            note.textContent = "Admin note: " + application.admin_note;
+            item.appendChild(note);
+          }
+          historyArea.appendChild(item);
+        });
+      }
+    } catch (historyError) {
+      const historyArea = panel.querySelector("#memberPaymentApplications");
+      if (historyArea) historyArea.textContent = "Payment history could not be loaded: " + historyError.message;
+    }
 
     $("#memberModal")?.classList.remove("show");
 
