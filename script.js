@@ -1786,6 +1786,40 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#addTradeBtn")?.addEventListener("click", adminShowTradeForm);
   $("#viewTradesBtn")?.addEventListener("click", () => adminLoadTrades().catch(e => alert(e.message)));
   $("#manageMembersBtn")?.addEventListener("click", () => adminLoadMembers().catch(e => alert(e.message)));
+  $("#adminBackupBtn")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    const original = button.textContent;
+    button.disabled = true;
+    button.textContent = "Preparing backup…";
+    try {
+      const client = await loadSupabase();
+      const { data: sessionData } = await client.auth.getSession();
+      const token = sessionData?.session?.access_token;
+      if (!token) throw new Error("Admin session expired. Please sign in again.");
+      const response = await fetch("https://profit-pulse-trader-backend.onrender.com/admin/backup", {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.message || `Backup failed (${response.status})`);
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `profit-pulse-backup-${new Date().toISOString().slice(0,10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      alert("Backup downloaded. Keep it in a safe location.");
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      button.disabled = false;
+      button.textContent = original;
+    }
+  });
 
   // Admin popup
   $("#closeModal")?.addEventListener("click", () => {
