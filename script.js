@@ -1,7 +1,7 @@
 // Daily brand intro: show once after the first successful login from 9:00 AM IST.
 function showDailyLaunchIntroAfterLogin() {
   const intro = document.getElementById("launchIntro");
-  if (!intro || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  if (!intro) return;
 
   const indiaTime = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Kolkata",
@@ -12,7 +12,7 @@ function showDailyLaunchIntroAfterLogin() {
   const hour = Number(parts.hour);
   if (hour < 9) return;
 
-  const dayKey = `ppt_daily_intro_${parts.year}-${parts.month}-${parts.day}`;
+  const dayKey = `ppt_daily_intro_v2_${parts.year}-${parts.month}-${parts.day}`;
   try {
     if (localStorage.getItem(dayKey) === "1") return;
     localStorage.setItem(dayKey, "1");
@@ -32,7 +32,7 @@ function showDailyLaunchIntroAfterLogin() {
     }, 850);
   };
   document.getElementById("skipLaunch")?.addEventListener("click", closeIntro, { once: true });
-  window.setTimeout(closeIntro, 950);
+  window.setTimeout(closeIntro, 1800);
 }
 
 // PROFIT PULSE TRADER
