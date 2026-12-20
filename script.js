@@ -1535,7 +1535,7 @@ async function adminLoadMembers() {
         planSelect.appendChild(option);
       });
     const storedPlan = String(m.plan || "").toLowerCase();
-    planSelect.value = storedPlan.includes("option") && storedPlan.includes("commodit")
+    planSelect.value = storedPlan === "combo" || (storedPlan.includes("option") && storedPlan.includes("commodit"))
       ? "Options + Commodities" : storedPlan.includes("commodit") ? "Commodities" : "Options";
     makeField("ACCESS PLAN", planSelect);
 
