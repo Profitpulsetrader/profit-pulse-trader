@@ -1551,14 +1551,11 @@ async function adminLoadMembers() {
     periodSelect.value = String(m.billing_period || "").toLowerCase().includes("quarter") ? "quarterly" : "monthly";
     makeField("BILLING CYCLE", periodSelect);
 
-    const expiry = document.createElement("div");
-    expiry.className = "admin-member-expiry";
-    const expiryLabel = document.createElement("span");
-    expiryLabel.textContent = "CURRENT EXPIRY";
-    const expiryValue = document.createElement("strong");
-    expiryValue.textContent = m.expires_at ? new Date(m.expires_at).toLocaleDateString("en-IN", {day:"2-digit",month:"short",year:"numeric"}) : "—";
-    expiry.append(expiryLabel, expiryValue);
-    fields.appendChild(expiry);
+    const expiry = document.createElement("input");
+    expiry.type = "date";
+    expiry.setAttribute("aria-label", "Membership expiry date");
+    expiry.value = m.expires_at ? new Date(m.expires_at).toISOString().slice(0, 10) : "";
+    makeField("EXPIRY DATE", expiry);
     card.appendChild(fields);
 
     const actions = document.createElement("div");
@@ -1566,22 +1563,27 @@ async function adminLoadMembers() {
     const save = document.createElement("button");
     save.className = "btn";
     save.type = "button";
-    save.textContent = "Save changes";
+    save.textContent = "Save plan & expiry";
     save.addEventListener("click", async () => {
-      if (!confirm(`Change this member to ${planSelect.value} (${periodSelect.value})? Existing expiry date and status will remain unchanged.`)) return;
+      if (!expiry.value) { alert("Select a membership expiry date."); return; }
+      if (!confirm(`Save ${planSelect.value} (${periodSelect.value}) and expiry ${expiry.value} for this member?`)) return;
       save.disabled = true;
       save.textContent = "Saving…";
       try {
         await adminApi(`/admin/members/${encodeURIComponent(m.id)}`, {
           method: "PATCH",
-          body: JSON.stringify({plan: planSelect.value, billing_period: periodSelect.value})
+          body: JSON.stringify({
+            plan: planSelect.value,
+            billing_period: periodSelect.value,
+            expires_at: new Date(expiry.value + "T23:59:59").toISOString()
+          })
         });
-        alert("Membership plan updated. Ask the member to log out and log in again to refresh access.");
+        alert("Membership plan and expiry updated.");
         await adminLoadMembers();
       } catch (e) {
         alert(e.message);
         save.disabled = false;
-        save.textContent = "Save changes";
+        save.textContent = "Save plan & expiry";
       }
     });
 
