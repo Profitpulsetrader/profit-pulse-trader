@@ -2335,3 +2335,54 @@ document.addEventListener("DOMContentLoaded", async () => {
       console.error("Supabase:", error.message)
     );
 });
+
+
+// PROFIT PULSE DAILY WISDOM — rotates at 07:00 Asia/Kolkata.
+(() => {
+  const quotes = [
+    {topic:"DISCIPLINE & PATIENCE",quote:"Good Morning! Consistency is built by following your process, not by chasing every market move.",author:"Profit Pulse Trader"},
+    {topic:"RISK MANAGEMENT",quote:"Good Morning! Protecting your capital is a decision you make before the market tests you.",author:"Profit Pulse Trader"},
+    {topic:"TRADING PSYCHOLOGY",quote:"Good Morning! A missed trade costs nothing; a forced trade can cost your discipline.",author:"Profit Pulse Trader"},
+    {topic:"PROCESS OVER OUTCOME",quote:"Good Morning! Judge your trading by the quality of your decisions, not one day's result.",author:"Profit Pulse Trader"},
+    {topic:"PATIENCE",quote:"Good Morning! Waiting for a clear setup is also a trading decision.",author:"Profit Pulse Trader"},
+    {topic:"CONSISTENCY",quote:"Good Morning! Small, repeatable decisions create stronger habits than occasional bold moves.",author:"Profit Pulse Trader"},
+    {topic:"EMOTIONAL CONTROL",quote:"Good Morning! The market does not owe us an opportunity; discipline helps us choose when to participate.",author:"Profit Pulse Trader"},
+    {topic:"LEARNING",quote:"Good Morning! Review your process, learn from the chart, and let every session make you more prepared.",author:"Profit Pulse Trader"}
+  ];
+  const parts = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());
+  const p = Object.fromEntries(parts.map(x=>[x.type,x.value]));
+  const day = p.year+"-"+p.month+"-"+p.day;
+  const quoteIndex = Math.floor(Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day))/86400000)%quotes.length;
+  const quote = quotes[quoteIndex];
+  const quoteEl = document.getElementById("dailyQuote");
+  if (!quoteEl) return;
+  // Before 07:00, retain yesterday's quote; switch to today's quote at 07:00 IST.
+  const todayKey = "ppt_daily_wisdom_"+day;
+  let selected = quote;
+  if (Number(p.hour)<7) {
+    const previous = new Date(Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day)-1));
+    const prevKey = previous.toISOString().slice(0,10);
+    const prevIndex = Math.floor(Date.UTC(previous.getUTCFullYear(),previous.getUTCMonth(),previous.getUTCDate())/86400000)%quotes.length;
+    selected = quotes[(prevIndex+quotes.length)%quotes.length];
+    try { localStorage.setItem("ppt_daily_wisdom_pending",todayKey); } catch(_) {}
+  } else {
+    try { localStorage.setItem("ppt_daily_wisdom_pending",todayKey); } catch(_) {}
+  }
+  const topic = document.getElementById("wisdomTopic");
+  const author = document.getElementById("dailyQuoteAuthor");
+  const date = document.getElementById("dailyQuoteDate");
+  const share = document.getElementById("shareDailyQuote");
+  if(topic) topic.textContent=selected.topic;
+  quoteEl.textContent=selected.quote;
+  if(author) author.textContent="— "+selected.author;
+  if(date) date.textContent="Daily refresh · 7:00 AM IST · "+day;
+  const url="https://wa.me/?text="+encodeURIComponent(selected.quote+"\n\n#ProfitPulseTrader");
+  if(share) share.href=url;
+  document.getElementById("copyDailyQuote")?.addEventListener("click",async()=>{
+    try { await navigator.clipboard.writeText(selected.quote+" — "+selected.author); const b=document.getElementById("copyDailyQuote"); b.textContent="Copied"; setTimeout(()=>b.textContent="Copy quote",1600); }
+    catch(_) { window.prompt("Copy today's quote",selected.quote+" — "+selected.author); }
+  });
+  // Keep the page in sync if it remains open across 07:00 IST.
+  const nextRefresh=()=>{const now=new Date();const local=new Date(now.toLocaleString("en-US",{timeZone:"Asia/Kolkata"}));const target=new Date(local);target.setHours(7,0,0,0);if(target<=local)target.setDate(target.getDate()+1);return target-local;};
+  window.setTimeout(()=>window.location.reload(),nextRefresh());
+})();
