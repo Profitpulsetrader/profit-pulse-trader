@@ -282,6 +282,17 @@
   </div>
 
   <div class="card">
+    <h3>Membership Payment Applications</h3>
+    <p class="muted">Verify actual bank credit before approving. Screenshots alone are not payment confirmation.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;">
+      <button class="outline" type="button" data-payment-status="pending">Pending</button>
+      <button class="outline" type="button" data-payment-status="approved">Approved</button>
+      <button class="outline" type="button" data-payment-status="rejected">Rejected</button>
+    </div>
+    <div id="adminPaymentApplications"></div>
+  </div>
+
+  <div class="card">
     <h3>Members & Subscriptions</h3>
     <p class="muted">Manage premium members and subscription status.</p>
     <button class="btn" id="manageMembersBtn" type="button">Manage Members</button>
