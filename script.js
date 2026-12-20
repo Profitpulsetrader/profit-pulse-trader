@@ -1,3 +1,24 @@
+// First-visit brand intro. Skipped automatically for reduced-motion users and admin deep links.
+(() => {
+  const intro = document.getElementById("launchIntro");
+  if (!intro || new URLSearchParams(window.location.search).get("admin") === "1") return;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  let alreadySeen = false;
+  try { alreadySeen = localStorage.getItem("ppt_launch_intro_seen") === "1"; } catch (_) {}
+  if (alreadySeen) return;
+  intro.classList.add("is-active");
+  let dismissed = false;
+  const closeIntro = () => {
+    if (dismissed) return;
+    dismissed = true;
+    try { localStorage.setItem("ppt_launch_intro_seen", "1"); } catch (_) {}
+    intro.classList.add("is-leaving");
+    window.setTimeout(() => intro.remove(), 850);
+  };
+  document.getElementById("skipLaunch")?.addEventListener("click", closeIntro);
+  window.setTimeout(closeIntro, 4200);
+})();
+
 // PROFIT PULSE TRADER
 // Supabase connection + public performance summary
 
