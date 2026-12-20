@@ -763,13 +763,17 @@ function renderMemberDashboard(panel, trades, bookings = []) {
       return sum + (Number.isFinite(pnl) ? pnl : 0);
     }, 0);
 
-  const optionsPnl = trades
-    .filter(trade => /option|fo|f&o/.test(getTradeSegment(trade)))
-    .reduce((sum, trade) => sum + getTradePnl(trade), 0);
+  let segmentPnl = {};
+  try { segmentPnl = JSON.parse(panel.dataset.segmentPnl || "{}"); } catch (_) {}
+  const optionsPnl = Number.isFinite(Number(segmentPnl.Options))
+    ? Number(segmentPnl.Options)
+    : trades.filter(trade => /option|fo|f&o/.test(getTradeSegment(trade)))
+        .reduce((sum, trade) => sum + getTradePnl(trade), 0);
 
-  const commoditiesPnl = trades
-    .filter(trade => /commodity|mcx/.test(getTradeSegment(trade)))
-    .reduce((sum, trade) => sum + getTradePnl(trade), 0);
+  const commoditiesPnl = Number.isFinite(Number(segmentPnl.Commodities))
+    ? Number(segmentPnl.Commodities)
+    : trades.filter(trade => /commodity|mcx/.test(getTradeSegment(trade)))
+        .reduce((sum, trade) => sum + getTradePnl(trade), 0);
 
   const winRate = closed.length
     ? (wins.length / closed.length * 100).toFixed(1) + "%"
@@ -1064,6 +1068,7 @@ async function memberLogin(existingSession = null, silent = false) {
     panel.dataset.allowedSegments = JSON.stringify(
       Array.isArray(result.allowed_segments) ? result.allowed_segments : []
     );
+    panel.dataset.segmentPnl = JSON.stringify(result.segment_pnl || {});
     panel.style.marginTop = "16px";
 
     panel.innerHTML = `
