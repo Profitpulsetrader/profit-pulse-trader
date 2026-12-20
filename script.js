@@ -1487,9 +1487,49 @@ async function adminLoadMembers() {
   const tbody=document.createElement("tbody");
   (result.members || []).forEach(m=>{
     const tr=document.createElement("tr");
-    [m.user_id, m.plan, m.billing_period, m.status, m.expires_at ? new Date(m.expires_at).toLocaleDateString("en-IN") : "—"].forEach(v=>adminCell(tr,v));
-    const td=document.createElement("td"); const btn=document.createElement("button"); btn.className="outline"; btn.type="button"; btn.textContent=m.status === "active" ? "Deactivate" : "Activate";
-    btn.addEventListener("click", async()=>{ try { await adminApi(`/admin/members/${encodeURIComponent(m.id)}`, {method:"PATCH",body:JSON.stringify({status:m.status === "active" ? "cancelled" : "active"})}); await adminLoadMembers(); } catch(e){alert(e.message);} }); td.appendChild(btn); tr.appendChild(td); tbody.appendChild(tr);
+    adminCell(tr,m.user_id);
+
+    const planCell=document.createElement("td");
+    const planSelect=document.createElement("select");
+    planSelect.setAttribute("aria-label","Membership plan");
+    [
+      ["Options","Options"],
+      ["Commodities","Commodities"],
+      ["Options + Commodities","Options + Commodities"]
+    ].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;planSelect.appendChild(option);});
+    const storedPlan=String(m.plan||"").toLowerCase();
+    planSelect.value=storedPlan.includes("option")&&storedPlan.includes("commodit")?"Options + Commodities":storedPlan.includes("commodit")?"Commodities":"Options";
+    planCell.appendChild(planSelect); tr.appendChild(planCell);
+
+    const periodCell=document.createElement("td");
+    const periodSelect=document.createElement("select");
+    periodSelect.setAttribute("aria-label","Billing period");
+    [["monthly","Monthly"],["quarterly","Quarterly"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;periodSelect.appendChild(option);});
+    periodSelect.value=String(m.billing_period||"").toLowerCase().includes("quarter")?"quarterly":"monthly";
+    periodCell.appendChild(periodSelect); tr.appendChild(periodCell);
+
+    adminCell(tr,m.status);
+    adminCell(tr,m.expires_at ? new Date(m.expires_at).toLocaleDateString("en-IN") : "—");
+
+    const td=document.createElement("td");
+    const save=document.createElement("button");
+    save.className="btn"; save.type="button"; save.textContent="Save Plan";
+    save.addEventListener("click",async()=>{
+      if(!confirm(`Change this member to ${planSelect.value} (${periodSelect.value})? Existing expiry date and status will remain unchanged.`))return;
+      save.disabled=true;
+      try{
+        await adminApi(`/admin/members/${encodeURIComponent(m.id)}`,{
+          method:"PATCH",
+          body:JSON.stringify({plan:planSelect.value,billing_period:periodSelect.value})
+        });
+        alert("Membership plan updated. Ask the member to log out and log in again to refresh access.");
+        await adminLoadMembers();
+      }catch(e){alert(e.message);save.disabled=false;}
+    });
+    const toggle=document.createElement("button");
+    toggle.className="outline"; toggle.type="button"; toggle.textContent=m.status==="active"?"Deactivate":"Activate"; toggle.style.marginLeft="6px";
+    toggle.addEventListener("click",async()=>{try{await adminApi(`/admin/members/${encodeURIComponent(m.id)}`,{method:"PATCH",body:JSON.stringify({status:m.status==="active"?"cancelled":"active"})});await adminLoadMembers();}catch(e){alert(e.message);}});
+    td.append(save,toggle); tr.appendChild(td); tbody.appendChild(tr);
   });
   if (!(result.members || []).length) {const tr=document.createElement("tr");adminCell(tr,"No memberships found");tbody.appendChild(tr);}
   table.appendChild(tbody);tableWrap.appendChild(table);area.appendChild(tableWrap);
