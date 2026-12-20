@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="dns-prefetch" href="//profit-pulse-trader-backend.onrender.com">
 <title>Profit Pulse Trader | Trading Dashboard</title>
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
 
@@ -437,6 +437,21 @@
       <button class="btn" id="submitPaymentApplication" type="submit">Submit payment application</button>
       <p id="paymentFormMessage" class="fine" role="status"></p>
     </form>
+  </div>
+</div>
+
+
+<div id="paymentStatusOverlay" class="payment-status-overlay" aria-hidden="true">
+  <div class="payment-status-card" role="dialog" aria-modal="true" aria-labelledby="paymentStatusTitle">
+    <div class="payment-hero" aria-hidden="true">
+      <div class="payment-key">⚿</div>
+      <div class="payment-lock"><span class="lock-shackle"></span><span class="lock-body">✓</span></div>
+      <div class="payment-spark spark-one">✦</div><div class="payment-spark spark-two">✧</div><div class="payment-spark spark-three">✦</div>
+    </div>
+    <p class="eyebrow" id="paymentStatusEyebrow">PROFIT PULSE</p>
+    <h2 id="paymentStatusTitle">APPLICATION SUBMITTED</h2>
+    <p id="paymentStatusText">Your application is pending bank verification.</p>
+    <button type="button" class="btn" id="closePaymentStatus">Continue</button>
   </div>
 </div>
 
