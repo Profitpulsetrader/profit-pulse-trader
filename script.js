@@ -1104,6 +1104,18 @@ async function memberLogin(existingSession = null, silent = false) {
       <section class="member-payment-history" style="margin-top:24px;">
         <div class="panel-head">
           <div>
+            <p class="eyebrow">TELEGRAM MEMBERSHIP ACCESS</p>
+            <h3>Link Your Telegram Account</h3>
+            <p class="muted">Link the Telegram account you use to join Profit Pulse Trader channels. Your plan controls which channel invites you receive.</p>
+          </div>
+        </div>
+        <p class="muted" id="memberTelegramStatus" aria-live="polite">Checking Telegram link…</p>
+        <button type="button" class="btn" id="memberTelegramLinkBtn">Link Telegram Account</button>
+      </section>
+
+      <section class="member-payment-history" style="margin-top:24px;">
+        <div class="panel-head">
+          <div>
             <p class="eyebrow">PAYMENT RECORDS</p>
             <h3>My Membership Applications</h3>
             <p class="muted">Track submitted payment applications and their review status.</p>
@@ -1189,6 +1201,42 @@ async function memberLogin(existingSession = null, silent = false) {
     `;
 
     liveSection.appendChild(panel);
+
+    const telegramStatus = panel.querySelector("#memberTelegramStatus");
+    const telegramButton = panel.querySelector("#memberTelegramLinkBtn");
+    const telegramApiBase = "https://profit-pulse-trader-backend.onrender.com";
+    try {
+      const statusResponse = await fetch(telegramApiBase + "/member/telegram-status", {
+        headers: { Authorization: "Bearer " + accessToken }
+      });
+      const statusResult = await statusResponse.json().catch(() => ({}));
+      if (!statusResponse.ok) throw new Error(statusResult.message || "Unable to check Telegram status.");
+      if (statusResult.linked) {
+        telegramStatus.textContent = "Linked to Telegram" + (statusResult.username ? " · @" + statusResult.username : "") + ". Channel invite is delivered by the bot when membership is active.";
+        telegramButton.textContent = "Generate New Telegram Link";
+      } else {
+        telegramStatus.textContent = "Not linked yet. Link your Telegram account to receive private channel invites.";
+      }
+    } catch (telegramStatusError) {
+      telegramStatus.textContent = telegramStatusError.message || "Telegram status unavailable.";
+    }
+    telegramButton.addEventListener("click", async () => {
+      telegramButton.disabled = true;
+      telegramStatus.textContent = "Creating secure Telegram link…";
+      try {
+        const linkResponse = await fetch(telegramApiBase + "/member/telegram-link", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + accessToken }
+        });
+        const linkResult = await linkResponse.json().catch(() => ({}));
+        if (!linkResponse.ok || !linkResult.start_url) throw new Error(linkResult.message || "Unable to create Telegram link.");
+        telegramStatus.textContent = "Link generated. Telegram will open; press START in the bot within 15 minutes.";
+        window.location.href = linkResult.start_url;
+      } catch (linkError) {
+        telegramStatus.textContent = linkError.message || "Unable to create Telegram link.";
+        telegramButton.disabled = false;
+      }
+    });
 
     const accountEmail = session.user?.email || "Email unavailable";
     panel.querySelector("#memberAccountEmail").textContent =
