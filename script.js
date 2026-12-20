@@ -1763,6 +1763,9 @@ async function submitPaymentApplication(event) {
   }
 }
 
+async function adminLoadCoupons(){const area=document.getElementById('adminCouponList');if(!area)return;area.textContent='Loading coupons…';const result=await adminApi('/admin/coupons');area.replaceChildren();(result.coupons||[]).forEach(c=>{const row=document.createElement('div');const label=document.createElement('span');label.textContent=c.code+' — '+(c.discount_type==='percent'?c.discount_value+'%':formatINR(c.discount_value))+' | '+(c.active?'Active':'Inactive');const btn=document.createElement('button');btn.type='button';btn.className='outline';btn.textContent=c.active?'Deactivate':'Activate';btn.onclick=async()=>{await adminApi('/admin/coupons/'+c.id,{method:'PATCH',body:JSON.stringify({active:!c.active})});await adminLoadCoupons();};row.append(label,btn);area.appendChild(row);});}
+async function adminCreateCoupon(){const v=id=>document.getElementById(id)?.value||'';const date=x=>x?new Date(x).toISOString():null;const message=document.getElementById('adminCouponMessage');try{const plans=[...document.querySelectorAll('.admin-coupon-plan:checked')].map(x=>x.value);const result=await adminApi('/admin/coupons',{method:'POST',body:JSON.stringify({code:v('adminCouponCode'),discount_type:v('adminCouponType'),discount_value:Number(v('adminCouponValue')),max_discount:v('adminCouponMax')||null,min_order_amount:Number(v('adminCouponMin')||0),usage_limit:v('adminCouponLimit')||null,per_user_limit:Number(v('adminCouponPerUser')||1),starts_at:date(v('adminCouponStart')),expires_at:date(v('adminCouponExpiry')),allowed_plans:plans})});if(message)message.textContent='Coupon '+result.coupon.code+' created.';document.getElementById('adminCouponCode').value='';await adminLoadCoupons();}catch(e){if(message)message.textContent=e.message||'Coupon creation failed.';}}
+
 async function adminLoadPaymentApplications(status = "pending") {
   const area = document.getElementById("adminPaymentApplications");
   if (!area) return;
@@ -2023,6 +2026,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
   $("#paymentApplicationForm")?.addEventListener("submit", submitPaymentApplication);
   $("#applyPaymentCoupon")?.addEventListener("click", applyPaymentCoupon);
+  $("#adminCreateCoupon")?.addEventListener("click", adminCreateCoupon);
+  if (document.getElementById("adminCouponList")) adminLoadCoupons().catch(e => { const m=document.getElementById("adminCouponMessage"); if(m)m.textContent=e.message; });
   $("#closePaymentStatus")?.addEventListener("click", () => {
     $("#paymentStatusOverlay")?.classList.remove("show", "is-approved");
     $("#paymentStatusOverlay")?.setAttribute("aria-hidden", "true");
