@@ -871,7 +871,7 @@ table td, table th { border-color: rgba(190,205,255,.10); }
 @keyframes launchOrbit{to{transform:rotate(336deg)}}
 @keyframes launchRise{to{transform:translateY(-26px);opacity:.8}}
 @media(max-width:850px){.hero-visual{height:300px;order:2}.hero-card{order:3}.visual-core{width:155px;height:155px}.core-mark{font-size:55px}.visual-ring{width:250px;height:95px}.visual-ring-b{width:270px;height:120px}}
-@media(prefers-reduced-motion:reduce){.hero-visual *,.launch-intro *{animation:none!important;transition:none!important}.launch-intro{display:none!important}}
+@media(prefers-reduced-motion:reduce){.hero-visual *,.launch-intro *{animation:none!important;transition:none!important}.launch-intro.is-active{display:grid!important;opacity:1!important}}
 
 /* Keep the 3D stage and snapshot stacked in the right hero column */
 .hero-visual{grid-column:2;grid-row:1}
