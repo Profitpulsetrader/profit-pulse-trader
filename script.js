@@ -1759,13 +1759,13 @@ async function adminLoadPaymentApplications(status = "pending") {
       card.appendChild(image);
     }
     if (status === "pending") {
-      const confirm = document.createElement("label");
-      confirm.style.display = "block";
+      const bankConfirmLabel = document.createElement("label");
+      bankConfirmLabel.style.display = "block";
       const check = document.createElement("input");
       check.type = "checkbox";
       check.style.marginRight = "8px";
-      confirm.append(check, document.createTextNode("I verified the actual bank credit (not just the screenshot)."));
-      card.appendChild(confirm);
+      bankConfirmLabel.append(check, document.createTextNode("I verified the actual bank credit (not just the screenshot)."));
+      card.appendChild(bankConfirmLabel);
       const note = document.createElement("textarea");
       note.placeholder = "Admin note (optional)";
       note.maxLength = 1000;
