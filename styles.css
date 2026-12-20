@@ -1019,3 +1019,50 @@ table td, table th { border-color: rgba(190,205,255,.10); }
   box-sizing: border-box !important;
   touch-action: pan-y !important;
 }
+
+/* Premium payment status animations: pending vs verified */
+.payment-status-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(5, 10, 20, .88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.payment-status-overlay.show { display: flex; animation: statusFadeIn .28s ease both; }
+.payment-status-card {
+  width: min(430px, 100%);
+  padding: 30px 24px 26px;
+  text-align: center;
+  border: 1px solid rgba(211, 177, 105, .35);
+  border-radius: 24px;
+  background: linear-gradient(150deg, #142033, #0b1220 72%);
+  box-shadow: 0 28px 90px rgba(0,0,0,.55), 0 0 45px rgba(202,164,83,.10);
+}
+.payment-status-card h2 { color: #f5e6c2; letter-spacing: .04em; font-size: clamp(22px,5vw,30px); }
+.payment-status-card p:not(.eyebrow) { color: #c5cfdd; line-height: 1.6; }
+.payment-status-card .eyebrow { color: #d6b56d; letter-spacing: .22em; font-size: 11px; font-weight: 800; }
+.payment-status-card .btn { width: 100%; margin-top: 14px; }
+.payment-hero { height: 150px; position: relative; display:flex; align-items:center; justify-content:center; gap:18px; }
+.payment-lock { position:relative; width:76px; height:82px; margin-top:22px; }
+.lock-body { position:absolute; left:7px; bottom:0; width:62px; height:52px; display:grid; place-items:center; border-radius:13px; color:#34250c; font-size:27px; font-weight:900; background:linear-gradient(135deg,#fff0b6,#d2a64e 55%,#9c7028); box-shadow:0 0 28px rgba(224,183,91,.32), inset 0 2px 5px rgba(255,255,255,.55); }
+.lock-shackle { position:absolute; left:20px; top:0; width:36px; height:42px; border:8px solid #d6b56d; border-bottom:0; border-radius:22px 22px 0 0; transform-origin: right bottom; }
+.payment-key { color:#f2d38b; font-size:55px; transform:rotate(-38deg); animation:keyTurn 1.35s cubic-bezier(.2,.8,.2,1) both; text-shadow:0 0 22px rgba(230,190,100,.45); }
+.payment-spark { position:absolute; color:#f5d58c; opacity:0; animation:sparkPop 1.2s ease-out .35s both; }
+.spark-one { top:10px; left:28%; font-size:25px; }
+.spark-two { top:25px; right:25%; font-size:20px; animation-delay:.55s; }
+.spark-three { bottom:8px; right:32%; font-size:17px; animation-delay:.7s; }
+.is-approved .lock-shackle { animation:unlockShackle .75s ease .25s both; }
+.is-approved .payment-key { animation:keyTurn 1s ease both; }
+.is-approved .payment-lock { filter:drop-shadow(0 0 18px rgba(241,197,98,.45)); }
+@keyframes keyTurn { 0%{transform:translateX(-48px) rotate(-75deg);opacity:0} 55%{transform:translateX(0) rotate(-8deg);opacity:1} 100%{transform:translateX(0) rotate(0)} }
+@keyframes unlockShackle { 0%{transform:rotate(0)} 100%{transform:rotate(38deg) translateY(-5px)} }
+@keyframes sparkPop { 0%{opacity:0;transform:scale(.2)} 45%{opacity:1;transform:scale(1.25)} 100%{opacity:0;transform:scale(.8) translateY(-15px)} }
+@keyframes statusFadeIn { from{opacity:0} to{opacity:1} }
+@media(prefers-reduced-motion:reduce) {
+  .payment-status-overlay.show,.payment-key,.payment-spark,.is-approved .lock-shackle { animation:none !important; }
+}
