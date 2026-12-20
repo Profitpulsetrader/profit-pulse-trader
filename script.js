@@ -1702,6 +1702,8 @@ function showPaymentStatusAnimation(kind) {
   });
 }
 
+async function applyPaymentCoupon() { const form=document.getElementById('paymentApplicationForm'); const code=String(document.getElementById('paymentCouponCode')?.value||'').trim().toUpperCase(); const message=document.getElementById('paymentCouponMessage'); if(!code||!form?.dataset.planCode){if(message)message.textContent='Enter a coupon code.';return;} const client=await loadSupabase(); const {data}=await client.auth.getSession(); const token=data?.session?.access_token; if(!token)throw new Error('Please sign in again.'); const url='https://profit-pulse-trader-backend.onrender.com/payments/coupon-preview?code='+encodeURIComponent(code)+'&plan_code='+encodeURIComponent(form.dataset.planCode); const response=await fetch(url,{headers:{Authorization:'Bearer '+token}}); const result=await response.json().catch(()=>({})); if(!response.ok)throw new Error(result.message||'Coupon is not valid.'); form.dataset.couponCode=result.code; document.getElementById('paymentAmount').textContent=formatINR(result.final_amount); const uri='upi://pay?'+new URLSearchParams({pa:PAYMENT_UPI_ID,pn:PAYMENT_PAYEE_NAME,am:Number(result.final_amount).toFixed(2),cu:'INR',tn:'Profit Pulse membership'}).toString(); document.getElementById('paymentUpiQr').src='https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data='+encodeURIComponent(uri); document.getElementById('openUpiApp').onclick=()=>{window.location.href=uri;}; if(message)message.textContent='Coupon applied. Discount '+formatINR(result.discount_amount)+'; payable '+formatINR(result.final_amount)+'.'; }
+
 async function submitPaymentApplication(event) {
   event.preventDefault();
   const form = event.currentTarget;
@@ -1738,7 +1740,8 @@ async function submitPaymentApplication(event) {
       utr_reference: formData.get("utr_reference"),
       plan: parts.plan,
       billing_period: parts.billing_period,
-      screenshot_data_url: screenshotDataUrl
+      screenshot_data_url: screenshotDataUrl,
+      coupon_code: form.dataset.couponCode || ''
     };
     const response = await fetch("https://profit-pulse-trader-backend.onrender.com/payments/applications", {
       method: "POST",
@@ -2019,6 +2022,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
   $("#paymentApplicationForm")?.addEventListener("submit", submitPaymentApplication);
+  $("#applyPaymentCoupon")?.addEventListener("click", applyPaymentCoupon);
   $("#closePaymentStatus")?.addEventListener("click", () => {
     $("#paymentStatusOverlay")?.classList.remove("show", "is-approved");
     $("#paymentStatusOverlay")?.setAttribute("aria-hidden", "true");
