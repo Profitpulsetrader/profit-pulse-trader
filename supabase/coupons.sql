@@ -142,3 +142,8 @@ $$;
 
 revoke all on function public.reserve_membership_coupon(text,uuid,text,numeric,uuid) from public, anon, authenticated;
 grant execute on function public.reserve_membership_coupon(text,uuid,text,numeric,uuid) to service_role;
+
+-- Fix permissions for the Profit Pulse Trader backend service role
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table public.coupons to service_role;
+grant select, insert, update, delete on table public.coupon_redemptions to service_role;
