@@ -1,28 +1,38 @@
-# Profit Pulse Trader website preview
+# Profit Pulse Trader
 
-## What this build includes
-- Dark, responsive public website.
-- Public performance summary only (closed trades, win rate, wins/losses, monthly summary).
-- Premium section describing full trade-by-trade access.
-- Pricing: Options ₹3,500 monthly / ₹9,450 quarterly; Commodities ₹3,500 / ₹9,450; Combo ₹6,500 / ₹17,550.
-- Admin/member UI direction and placeholders.
-- Risk disclosure and no guaranteed-return language.
+## Current platform
+- Responsive public website with dark premium theme.
+- Supabase authentication and member/admin access.
+- Telegram-connected trade creation and updates through the backend.
+- Admin trade management, member/subscription management, bookings and trade history.
+- Member trade journal with segment-based access controls.
+- Public performance summary and legal/risk disclosure pages.
+- Membership pricing currently displayed:
+  - Options: ₹3,599 monthly / ₹10,797 quarterly.
+  - Commodities: ₹3,599 monthly / ₹10,797 quarterly.
+  - Options + Commodities: ₹6,669 monthly / ₹20,007 quarterly.
+- Payment checkout is not live; do not accept real payments until Razorpay integration and server-side verification are completed.
 
-## Important status
-This is a front-end design preview, NOT a live production membership system. It does not yet store trades, authenticate members, accept payments, verify Razorpay payments, send Telegram invites, or revoke expired access. Buttons clearly indicate setup pending. Do not accept real payments using this preview.
+## Current 3D / brand experience update
+- CSS-based 3D-inspired homepage hero with animated metallic core, orbit rings and floating candlesticks.
+- Lightweight first-visit brand intro with logo reveal, animated market candles and a Skip control.
+- Intro is skipped for reduced-motion preferences and the admin deep link; it is shown once per browser where local storage is available.
+- Visuals use CSS only, avoiding a heavy 3D rendering dependency. Confirm performance and appearance on mobile before further effects.
 
-## Next implementation milestones
-1. Provision Supabase project; apply database schema with separate public aggregate view and private trade rows.
-2. Build authenticated admin panel to create/edit calls and close trades. Validate calculations (quantity, lots, charges, realized P&L) before publishing.
-3. Publish only aggregate performance publicly. Full trade rows must be protected by server-side membership checks and Row Level Security.
-4. Configure Razorpay orders and signature/webhook verification server-side. Never trust a client-side payment-success redirect.
-5. Connect Telegram bot using server-side secret storage. Generate short-lived, single-use invite links only after verified payment. Store Telegram user ID and subscription expiry; schedule expiry removal.
-6. Add automated database backups, export, error monitoring, and Git repository.
+## Next priorities
+1. Verify the new homepage hero and launch intro on desktop and Samsung Galaxy Z Fold 7; check that login, member access, admin access and page navigation remain unaffected.
+2. Optimize Admin View Trades and Manage Members loading. Current admin lists fetch up to 300 trades and up to 500 memberships; profile cold starts and database response times need measurement before changing query behavior.
+3. Complete payment integration, server-side payment verification, renewal/reactivation and membership lifecycle testing before accepting subscriptions.
+4. Complete Telegram webhook secret and rate-limit runtime tests; verify segment-specific trade ingestion and commodity contract specs before enabling commodity automation.
+5. Review legal wording, certificate details, privacy/data-flow statements and support contact with qualified compliance/legal support.
 
-## Pricing math
-Quarterly = 3 x monthly x 90%:
-- Options: ₹10,500 - 10% = ₹9,450
-- Commodities: ₹10,500 - 10% = ₹9,450
-- Combo: ₹19,500 - 10% = ₹17,550
+## Future upgrades — deferred
+- Revisit the dashboard reference video and plan its requested dashboard features for Admin and Member areas. This is deliberately deferred; no unreviewed video features should be added to the live workflow yet.
+- Further premium 3D launch/hero polish, optional motion depth and branded transitions after current 3D changes are tested.
+- Profit Pulse AI Studio (separate future project): evaluate Google Antigravity for AI-assisted development/workflow orchestration; keep FFmpeg as a core video-processing component and evaluate Ghost Editor and other suitable video tools. Do not start this until the main Profit Pulse Trader website is completed and verified.
+- Instagram automation, Profit Pulse Journal and Profit Pulse Scanner remain future ideas, not active implementation work.
 
-Monthly validity: 30 days. Quarterly validity: 90 days.
+## Safety and release discipline
+- Preserve existing trade, membership, authentication, Telegram and P&L behavior during visual upgrades.
+- Distinguish GitHub commits from GitHub Pages/Render deployment and runtime verification.
+- Never describe checkout as live until payment provider setup and server-side verification have been tested.
