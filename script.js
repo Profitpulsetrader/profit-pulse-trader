@@ -1651,6 +1651,14 @@ async function openPaymentApplication(planCode) {
   if (name && !name.value) name.value = user.user_metadata?.full_name || "";
   const date = document.getElementById("paymentStartDate");
   if (date && !date.value) date.value = new Date().toISOString().slice(0, 10);
+  const qr = document.getElementById("paymentUpiQr");
+  if (qr) {
+    const upiUri = "upi://pay?" + new URLSearchParams({
+      pa: PAYMENT_UPI_ID, pn: PAYMENT_PAYEE_NAME, am: String(price.toFixed(2)),
+      cu: "INR", tn: "Profit Pulse " + paymentPlanTitle(planCode)
+    }).toString();
+    qr.src = "https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=" + encodeURIComponent(upiUri);
+  }
   const upi = document.getElementById("openUpiApp");
   if (upi) {
     upi.onclick = () => {
