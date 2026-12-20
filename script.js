@@ -1677,6 +1677,31 @@ async function openPaymentApplication(planCode) {
   document.getElementById("paymentModal")?.setAttribute("aria-hidden", "false");
 }
 
+
+function showPaymentStatusAnimation(kind) {
+  const overlay = document.getElementById("paymentStatusOverlay");
+  if (!overlay) return Promise.resolve();
+  const approved = kind === "approved";
+  overlay.classList.toggle("is-approved", approved);
+  document.getElementById("paymentStatusEyebrow").textContent = approved ? "PROFIT PULSE PREMIUM" : "APPLICATION RECEIVED";
+  document.getElementById("paymentStatusTitle").textContent = approved ? "PAYMENT VERIFIED!" : "PAYMENT SUBMITTED";
+  document.getElementById("paymentStatusText").textContent = approved
+    ? "Your payment has been verified and your premium membership is now activated."
+    : "Your application is pending. Membership activates only after we verify the bank credit.";
+  overlay.classList.add("show");
+  overlay.setAttribute("aria-hidden", "false");
+  return new Promise(resolve => {
+    const button = document.getElementById("closePaymentStatus");
+    const close = () => {
+      overlay.classList.remove("show", "is-approved");
+      overlay.setAttribute("aria-hidden", "true");
+      button.removeEventListener("click", close);
+      resolve();
+    };
+    button.addEventListener("click", close, { once: true });
+  });
+}
+
 async function submitPaymentApplication(event) {
   event.preventDefault();
   const form = event.currentTarget;
@@ -1722,7 +1747,9 @@ async function submitPaymentApplication(event) {
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.message || "Application submission failed.");
-    if (message) message.textContent = "Application submitted successfully. Status: PENDING. Membership will activate only after bank verification.";
+    document.getElementById("paymentModal")?.classList.remove("show");
+    document.getElementById("paymentModal")?.setAttribute("aria-hidden", "true");
+    await showPaymentStatusAnimation("pending");
     form.reset();
     form.dataset.planCode = code;
   } catch (error) {
@@ -1792,7 +1819,7 @@ async function adminLoadPaymentApplications(status = "pending") {
           await adminApi("/admin/payment-applications/" + encodeURIComponent(app.id) + "/review", {
             method: "POST", body: JSON.stringify({ decision: "approve", bank_credit_confirmed: true, admin_note: note.value })
           });
-          alert("Payment approved and membership activated.");
+          await showPaymentStatusAnimation("approved");
           await adminLoadPaymentApplications(status);
           await adminLoadMembers();
         } catch (error) { alert(error.message); approve.disabled = false; }
@@ -1992,6 +2019,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
   $("#paymentApplicationForm")?.addEventListener("submit", submitPaymentApplication);
+  $("#closePaymentStatus")?.addEventListener("click", () => {
+    $("#paymentStatusOverlay")?.classList.remove("show", "is-approved");
+    $("#paymentStatusOverlay")?.setAttribute("aria-hidden", "true");
+  });
 
   // Admin Logout
   $("#adminLogoutBtn")?.addEventListener(
