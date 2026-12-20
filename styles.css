@@ -958,3 +958,34 @@ table td, table th { border-color: rgba(190,205,255,.10); }
   .admin-member-field:first-child { grid-column:auto; }
   .admin-member-actions { grid-template-columns:1fr; }
 }
+
+
+/* PAYMENT MODAL: independent, touch-friendly scrolling on mobile */
+#paymentModal.modal {
+  place-items: start center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: max(16px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom));
+  touch-action: pan-y;
+}
+#paymentModal .modal-box {
+  width: min(620px, 100%);
+  max-height: calc(100dvh - 36px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  margin: 0 auto;
+  padding-bottom: max(28px, env(safe-area-inset-bottom));
+}
+#paymentModal .modal-box form { padding-bottom: 12px; }
+@media (max-width: 600px) {
+  #paymentModal.modal { padding-left: 10px; padding-right: 10px; }
+  #paymentModal .modal-box {
+    max-height: calc(100dvh - 26px);
+    border-radius: 14px;
+    padding: 22px 18px max(26px, env(safe-area-inset-bottom));
+  }
+}
