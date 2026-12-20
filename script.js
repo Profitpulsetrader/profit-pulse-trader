@@ -533,8 +533,15 @@ function renderPremiumTradeJournal(panel, trades, bookings = [], filter = "all")
     if (tableWrap) tableWrap.parentNode.insertBefore(segmentTabs, tableWrap);
   }
 
-  const hasOptions = trades.some(trade => /option|fo|f&o/.test(getTradeSegment(trade)));
-  const hasCommodities = trades.some(trade => /commodity|mcx/.test(getTradeSegment(trade)));
+  const allowedSegments = (() => {
+    try {
+      const stored = JSON.parse(panel.dataset.allowedSegments || "[]");
+      if (Array.isArray(stored) && stored.length) return stored;
+    } catch (_) {}
+    return [...new Set(trades.map(trade => String(trade.segment || "")))];
+  })();
+  const hasOptions = allowedSegments.some(segment => /option|fo|f&o/i.test(segment));
+  const hasCommodities = allowedSegments.some(segment => /commodity|mcx/i.test(segment));
   const tabs = [{ label: "All Trades", filter: "all" }];
   if (hasOptions) tabs.push({ label: "Options", filter: "options" });
   if (hasCommodities) tabs.push({ label: "Commodities", filter: "commodities" });
@@ -1054,6 +1061,9 @@ async function memberLogin(existingSession = null, silent = false) {
     panel.className = "panel";
     panel.dataset.premiumMemberPanel = "true";
     panel.id = "memberAccount";
+    panel.dataset.allowedSegments = JSON.stringify(
+      Array.isArray(result.allowed_segments) ? result.allowed_segments : []
+    );
     panel.style.marginTop = "16px";
 
     panel.innerHTML = `
