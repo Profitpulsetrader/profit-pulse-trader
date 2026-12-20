@@ -310,6 +310,34 @@
   </div>
 
   <div class="card">
+    <h3>Coupon Management</h3>
+    <p class="muted">Create fixed or percentage coupons, set validity and usage limits, and enable or disable codes.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;">
+      <label>Coupon code<input id="adminCouponCode" maxlength="32" placeholder="e.g. WELCOME10"></label>
+      <label>Discount type<select id="adminCouponType"><option value="fixed">Fixed amount (₹)</option><option value="percent">Percentage (%)</option></select></label>
+      <label>Discount value<input id="adminCouponValue" type="number" min="1" step="0.01"></label>
+      <label>Maximum discount (₹, optional)<input id="adminCouponMax" type="number" min="1" step="0.01"></label>
+      <label>Minimum order (₹)<input id="adminCouponMin" type="number" min="0" step="0.01" value="0"></label>
+      <label>Total usage limit (blank = unlimited)<input id="adminCouponLimit" type="number" min="1" step="1"></label>
+      <label>Per-member limit<input id="adminCouponPerUser" type="number" min="1" step="1" value="1"></label>
+      <label>Starts at (optional)<input id="adminCouponStart" type="datetime-local"></label>
+      <label>Expires at (optional)<input id="adminCouponExpiry" type="datetime-local"></label>
+    </div>
+    <p class="fine">Eligible membership plans:</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;">
+      <label><input type="checkbox" class="admin-coupon-plan" value="options-month" checked> Options monthly</label>
+      <label><input type="checkbox" class="admin-coupon-plan" value="options-quarter" checked> Options quarterly</label>
+      <label><input type="checkbox" class="admin-coupon-plan" value="commodities-month" checked> Commodities monthly</label>
+      <label><input type="checkbox" class="admin-coupon-plan" value="commodities-quarter" checked> Commodities quarterly</label>
+      <label><input type="checkbox" class="admin-coupon-plan" value="combo-month" checked> Combo monthly</label>
+      <label><input type="checkbox" class="admin-coupon-plan" value="combo-quarter" checked> Combo quarterly</label>
+    </div>
+    <button class="btn" id="adminCreateCoupon" type="button">Create Coupon</button>
+    <p id="adminCouponMessage" class="fine" role="status"></p>
+    <div id="adminCouponList"></div>
+  </div>
+
+  <div class="card">
     <h3>Members & Subscriptions</h3>
     <p class="muted">Manage premium members and subscription status.</p>
     <button class="btn" id="manageMembersBtn" type="button">Manage Members</button>
@@ -448,6 +476,11 @@
       <label>WhatsApp number<input name="whatsapp_number" required maxlength="20" inputmode="tel" placeholder="10-digit mobile number"></label>
       <label>Telegram username<input name="telegram_username" required maxlength="64" placeholder="@username"></label>
       <label>Preferred membership start date<input name="requested_start_date" id="paymentStartDate" type="date" required></label>
+      <div style="margin:12px 0;padding:12px;border:1px solid #334155;border-radius:10px;">
+        <label>Coupon code<input id="paymentCouponCode" maxlength="32" placeholder="Enter coupon code"></label>
+        <button class="outline" id="applyPaymentCoupon" type="button">Apply Coupon</button>
+        <p id="paymentCouponMessage" class="fine" role="status"></p>
+      </div>
       <label>UPI UTR / reference number (optional)<input name="utr_reference" maxlength="64" placeholder="Enter UTR if available"></label>
       <label>Payment screenshot (JPG, PNG or WEBP, max 5 MB)<input name="payment_screenshot" id="paymentScreenshot" type="file" accept="image/jpeg,image/png,image/webp" required></label>
       <p class="fine">A screenshot is not proof of bank credit. Your application remains pending until verified by the admin.</p>
