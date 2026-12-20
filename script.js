@@ -1409,6 +1409,49 @@ async function adminApi(path, options = {}) {
   return result;
 }
 
+async function adminLoadTelegramChannels() {
+  const area = document.getElementById("adminTelegramChannelsArea");
+  const button = document.getElementById("fetchTelegramChannelsBtn");
+  if (!area) return;
+  if (button) button.disabled = true;
+  area.textContent = "Loading recent Telegram channel messages…";
+  try {
+    const result = await adminApi("/admin/telegram-channels");
+    area.replaceChildren();
+    const channels = Array.isArray(result.channels) ? result.channels : [];
+    if (!channels.length) {
+      area.textContent = "No channel messages found yet. Confirm both test messages were posted after the latest bot webhook deployment.";
+      return;
+    }
+    const heading = document.createElement("p");
+    heading.className = "fine";
+    heading.textContent = "Recent channel IDs received by the bot:";
+    area.appendChild(heading);
+    channels.forEach(channel => {
+      const item = document.createElement("div");
+      item.className = "admin-telegram-channel";
+      const id = document.createElement("strong");
+      id.textContent = channel.chat_id;
+      const detail = document.createElement("small");
+      detail.textContent = (channel.last_message || "No text") + " · " + (channel.last_seen_at ? new Date(channel.last_seen_at).toLocaleString("en-IN") : "time unavailable");
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "btn";
+      copy.textContent = "Copy ID";
+      copy.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(channel.chat_id); copy.textContent = "Copied"; }
+        catch (_) { window.prompt("Copy Telegram channel ID:", channel.chat_id); }
+      });
+      item.append(id, detail, copy);
+      area.appendChild(item);
+    });
+  } catch (error) {
+    area.textContent = error.message || "Unable to fetch Telegram channels.";
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
 function adminCell(row, value) {
   const cell = document.createElement("td");
   cell.textContent = value == null || value === "" ? "—" : String(value);
@@ -2112,6 +2155,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#addTradeBtn")?.addEventListener("click", adminShowTradeForm);
   $("#viewTradesBtn")?.addEventListener("click", () => adminLoadTrades().catch(e => alert(e.message)));
   $("#manageMembersBtn")?.addEventListener("click", () => adminLoadMembers().catch(e => alert(e.message)));
+  $("#fetchTelegramChannelsBtn")?.addEventListener("click", adminLoadTelegramChannels);
   document.querySelectorAll("[data-payment-status]").forEach(button => {
     button.addEventListener("click", () => adminLoadPaymentApplications(button.dataset.paymentStatus).catch(e => alert(e.message)));
   });
