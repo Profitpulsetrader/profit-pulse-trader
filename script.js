@@ -1611,6 +1611,215 @@ async function adminLoadMembers() {
   area.appendChild(list);
 }
 
+
+const PAYMENT_UPI_ID = "9695823784@ybl";
+const PAYMENT_PAYEE_NAME = "Tejas Kumar";
+const PAYMENT_PRICES = {
+  "options-month": 3599, "options-quarter": 10797,
+  "commodities-month": 3599, "commodities-quarter": 10797,
+  "combo-month": 6669, "combo-quarter": 20007
+};
+
+function paymentPlanParts(code) {
+  const [plan, period] = String(code || "").split("-");
+  return { plan, billing_period: period === "quarter" ? "quarterly" : "monthly" };
+}
+
+function paymentPlanTitle(code) {
+  const names = { options: "Only Options", commodities: "Only Commodities", combo: "Options + Commodities" };
+  const p = paymentPlanParts(code);
+  return (names[p.plan] || "Membership") + " — " + p.billing_period;
+}
+
+async function openPaymentApplication(planCode) {
+  const price = PAYMENT_PRICES[planCode];
+  if (!price) throw new Error("Please select a valid membership plan.");
+  const client = await loadSupabase();
+  const { data } = await client.auth.getSession();
+  const user = data?.session?.user;
+  if (!user) {
+    document.getElementById("paymentModal")?.classList.remove("show");
+    document.getElementById("memberModal")?.classList.add("show");
+    alert("Please sign in or create your member account before applying for membership.");
+    return;
+  }
+  const amount = document.getElementById("paymentAmount");
+  if (amount) amount.textContent = formatINR(price);
+  const email = document.getElementById("paymentEmail");
+  if (email && user.email) email.value = user.email;
+  const name = document.getElementById("paymentFullName");
+  if (name && !name.value) name.value = user.user_metadata?.full_name || "";
+  const date = document.getElementById("paymentStartDate");
+  if (date && !date.value) date.value = new Date().toISOString().slice(0, 10);
+  const upi = document.getElementById("openUpiApp");
+  if (upi) {
+    upi.onclick = () => {
+      const params = new URLSearchParams({
+        pa: PAYMENT_UPI_ID, pn: PAYMENT_PAYEE_NAME, am: String(price.toFixed(2)),
+        cu: "INR", tn: "Profit Pulse " + paymentPlanTitle(planCode)
+      });
+      window.location.href = "upi://pay?" + params.toString();
+    };
+  }
+  const form = document.getElementById("paymentApplicationForm");
+  if (form) form.dataset.planCode = planCode;
+  const message = document.getElementById("paymentFormMessage");
+  if (message) message.textContent = "Selected: " + paymentPlanTitle(planCode) + ". Pay ₹" + price.toLocaleString("en-IN") + " to " + PAYMENT_UPI_ID + ".";
+  document.getElementById("paymentModal")?.classList.add("show");
+  document.getElementById("paymentModal")?.setAttribute("aria-hidden", "false");
+}
+
+async function submitPaymentApplication(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = document.getElementById("submitPaymentApplication");
+  const message = document.getElementById("paymentFormMessage");
+  const file = document.getElementById("paymentScreenshot")?.files?.[0];
+  const code = form.dataset.planCode;
+  if (!file || file.size > 5 * 1024 * 1024 || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    if (message) message.textContent = "Choose a JPG, PNG or WEBP screenshot up to 5 MB.";
+    return;
+  }
+  const client = await loadSupabase();
+  const { data } = await client.auth.getSession();
+  const token = data?.session?.access_token;
+  if (!token) { if (message) message.textContent = "Please sign in again."; return; }
+  button.disabled = true;
+  button.textContent = "Submitting…";
+  if (message) message.textContent = "Uploading secure payment evidence…";
+  try {
+    const screenshotDataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error("Unable to read screenshot."));
+      reader.readAsDataURL(file);
+    });
+    const formData = new FormData(form);
+    const parts = paymentPlanParts(code);
+    const payload = {
+      full_name: formData.get("full_name"),
+      email: formData.get("email"),
+      whatsapp_number: formData.get("whatsapp_number"),
+      telegram_username: formData.get("telegram_username"),
+      requested_start_date: formData.get("requested_start_date"),
+      utr_reference: formData.get("utr_reference"),
+      plan: parts.plan,
+      billing_period: parts.billing_period,
+      screenshot_data_url: screenshotDataUrl
+    };
+    const response = await fetch("https://profit-pulse-trader-backend.onrender.com/payments/applications", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify(payload)
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.message || "Application submission failed.");
+    if (message) message.textContent = "Application submitted successfully. Status: PENDING. Membership will activate only after bank verification.";
+    form.reset();
+    form.dataset.planCode = code;
+  } catch (error) {
+    if (message) message.textContent = error.message || "Unable to submit application.";
+  } finally {
+    button.disabled = false;
+    button.textContent = "Submit payment application";
+  }
+}
+
+async function adminLoadPaymentApplications(status = "pending") {
+  const area = document.getElementById("adminPaymentApplications");
+  if (!area) return;
+  area.textContent = "Loading " + status + " applications…";
+  const result = await adminApi("/admin/payment-applications?status=" + encodeURIComponent(status));
+  area.replaceChildren();
+  const rows = result.applications || [];
+  const count = document.createElement("p");
+  count.className = "muted";
+  count.textContent = rows.length + " " + status + " application(s)";
+  area.appendChild(count);
+  rows.forEach(app => {
+    const card = document.createElement("article");
+    card.className = "admin-member-card";
+    card.style.margin = "12px 0";
+    const title = document.createElement("h4");
+    title.textContent = app.full_name + " — " + app.plan + " (" + app.billing_period + ")";
+    card.appendChild(title);
+    const details = document.createElement("p");
+    details.textContent = "Email: " + app.email + " | WhatsApp: " + app.whatsapp_number +
+      " | Telegram: @" + app.telegram_username + " | Amount: " + formatINR(app.expected_amount) +
+      " | UTR: " + (app.utr_reference || "Not supplied") +
+      " | Start: " + app.requested_start_date +
+      " | Submitted: " + new Date(app.submitted_at).toLocaleString("en-IN");
+    card.appendChild(details);
+    if (app.screenshot_url) {
+      const image = document.createElement("a");
+      image.href = app.screenshot_url;
+      image.target = "_blank";
+      image.rel = "noopener";
+      image.textContent = "Open payment screenshot (secure link, expires in 5 minutes)";
+      card.appendChild(image);
+    }
+    if (status === "pending") {
+      const confirm = document.createElement("label");
+      confirm.style.display = "block";
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.style.marginRight = "8px";
+      confirm.append(check, document.createTextNode("I verified the actual bank credit (not just the screenshot)."));
+      card.appendChild(confirm);
+      const note = document.createElement("textarea");
+      note.placeholder = "Admin note (optional)";
+      note.maxLength = 1000;
+      note.style.width = "100%";
+      note.style.minHeight = "64px";
+      card.appendChild(note);
+      const actions = document.createElement("div");
+      actions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;";
+      const approve = document.createElement("button");
+      approve.type = "button"; approve.className = "btn"; approve.textContent = "Approve & activate";
+      approve.addEventListener("click", async () => {
+        if (!check.checked) { alert("First verify the actual bank credit."); return; }
+        if (!confirm("Confirm approval and activate membership?")) return;
+        approve.disabled = true;
+        try {
+          await adminApi("/admin/payment-applications/" + encodeURIComponent(app.id) + "/review", {
+            method: "POST", body: JSON.stringify({ decision: "approve", bank_credit_confirmed: true, admin_note: note.value })
+          });
+          alert("Payment approved and membership activated.");
+          await adminLoadPaymentApplications(status);
+          await adminLoadMembers();
+        } catch (error) { alert(error.message); approve.disabled = false; }
+      });
+      const reject = document.createElement("button");
+      reject.type = "button"; reject.className = "outline"; reject.textContent = "Reject";
+      reject.addEventListener("click", async () => {
+        if (!confirm("Reject this payment application?")) return;
+        reject.disabled = true;
+        try {
+          await adminApi("/admin/payment-applications/" + encodeURIComponent(app.id) + "/review", {
+            method: "POST", body: JSON.stringify({ decision: "reject", admin_note: note.value })
+          });
+          await adminLoadPaymentApplications(status);
+        } catch (error) { alert(error.message); reject.disabled = false; }
+      });
+      actions.append(approve, reject);
+      card.appendChild(actions);
+    } else {
+      const statusLine = document.createElement("p");
+      statusLine.textContent = "Reviewed: " + (app.reviewed_at ? new Date(app.reviewed_at).toLocaleString("en-IN") : "—") +
+        (app.admin_note ? " | Note: " + app.admin_note : "");
+      card.appendChild(statusLine);
+    }
+    area.appendChild(card);
+  });
+  if (!rows.length) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "No " + status + " payment applications.";
+    area.appendChild(empty);
+  }
+}
+
+
 // PAGE INITIALIZATION
 document.addEventListener("DOMContentLoaded", async () => {
   const loginModal = $("#loginModal");
@@ -1757,11 +1966,24 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (event.target === declarationModal) closeDeclarationModal();
   });
 
-  acceptDeclaration?.addEventListener("click", () => {
+  acceptDeclaration?.addEventListener("click", async () => {
     if (!declarationAccept?.checked || !selectedMembershipPlan) return;
     closeDeclarationModal();
-    alert("Declaration accepted for this checkout attempt. Payment checkout is not enabled yet, so no membership or payment has been created.");
+    try { await openPaymentApplication(selectedMembershipPlan); }
+    catch (error) { alert(error.message || "Unable to open payment form."); }
   });
+
+  $("#closePayment")?.addEventListener("click", () => {
+    $("#paymentModal")?.classList.remove("show");
+    $("#paymentModal")?.setAttribute("aria-hidden", "true");
+  });
+  $("#paymentModal")?.addEventListener("click", event => {
+    if (event.target === $("#paymentModal")) {
+      $("#paymentModal").classList.remove("show");
+      $("#paymentModal").setAttribute("aria-hidden", "true");
+    }
+  });
+  $("#paymentApplicationForm")?.addEventListener("submit", submitPaymentApplication);
 
   // Admin Logout
   $("#adminLogoutBtn")?.addEventListener(
@@ -1786,6 +2008,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#addTradeBtn")?.addEventListener("click", adminShowTradeForm);
   $("#viewTradesBtn")?.addEventListener("click", () => adminLoadTrades().catch(e => alert(e.message)));
   $("#manageMembersBtn")?.addEventListener("click", () => adminLoadMembers().catch(e => alert(e.message)));
+  document.querySelectorAll("[data-payment-status]").forEach(button => {
+    button.addEventListener("click", () => adminLoadPaymentApplications(button.dataset.paymentStatus).catch(e => alert(e.message)));
+  });
   $("#adminBackupBtn")?.addEventListener("click", async (event) => {
     const button = event.currentTarget;
     const original = button.textContent;
