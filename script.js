@@ -520,6 +520,56 @@ function renderPremiumTradeJournal(panel, trades, bookings = [], filter = "all")
   const count = panel.querySelector("#premiumTradeCount");
   if (!body) return;
 
+  // Build segment tabs from the trades the backend has authorized for this member.
+  // Options-only and Commodities-only members therefore never see an unauthorized tab.
+  let segmentTabs = panel.querySelector("#memberSegmentTabs");
+  if (!segmentTabs) {
+    segmentTabs = document.createElement("div");
+    segmentTabs.id = "memberSegmentTabs";
+    segmentTabs.className = "member-segment-tabs";
+    segmentTabs.setAttribute("role", "tablist");
+    segmentTabs.setAttribute("aria-label", "Trade journal segment");
+    const tableWrap = panel.querySelector("#premiumJournal .table-wrap");
+    if (tableWrap) tableWrap.parentNode.insertBefore(segmentTabs, tableWrap);
+  }
+
+  const hasOptions = trades.some(trade => /option|fo|f&o/.test(getTradeSegment(trade)));
+  const hasCommodities = trades.some(trade => /commodity|mcx/.test(getTradeSegment(trade)));
+  const tabs = [{ label: "All Trades", filter: "all" }];
+  if (hasOptions) tabs.push({ label: "Options", filter: "options" });
+  if (hasCommodities) tabs.push({ label: "Commodities", filter: "commodities" });
+
+  if (!document.getElementById("memberSegmentTabStyles")) {
+    const style = document.createElement("style");
+    style.id = "memberSegmentTabStyles";
+    style.textContent = `
+      .member-segment-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+      .member-segment-tab{border:1px solid rgba(210,170,90,.28);border-radius:999px;
+        padding:10px 18px;background:rgba(20,31,46,.88);color:#cbd5e1;
+        font:600 13px inherit;cursor:pointer;transition:.2s ease}
+      .member-segment-tab[aria-selected="true"]{background:linear-gradient(135deg,#d6ad60,#9d7838);
+        border-color:#e5bd6c;color:#101722;box-shadow:0 5px 18px rgba(210,170,90,.16)}
+      .member-segment-tab:focus-visible{outline:2px solid #e5bd6c;outline-offset:3px}
+      @media(max-width:520px){.member-segment-tab{flex:1;padding:10px 12px}}
+    `;
+    document.head.appendChild(style);
+  }
+
+  segmentTabs.replaceChildren();
+  tabs.forEach(tab => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "member-segment-tab";
+    button.textContent = tab.label;
+    button.dataset.filter = tab.filter;
+    button.setAttribute("role", "tab");
+    button.setAttribute("aria-selected", String(filter === tab.filter));
+    button.addEventListener("click", () => {
+      panel.dataset.tradeFilter = tab.filter;
+      renderPremiumTradeJournal(panel, trades, bookings, tab.filter);
+    });
+    segmentTabs.appendChild(button);
+  });
   const bookingCounts = new Map();
   bookings.forEach(booking => {
     const id = String(booking.trade_id || "");
