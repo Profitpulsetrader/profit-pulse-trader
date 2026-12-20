@@ -471,3 +471,161 @@ select option {
   .declaration-box h2 { font-size: 21px; }
   .declaration-box .declaration-copy { font-size: 10.5px; line-height: 1.4; }
 }
+
+
+/* ===== PROFIT PULSE 3D GLASS ADMIN DASHBOARD ===== */
+#adminDashboard {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 82% 8%, rgba(83, 73, 190, .30), transparent 34%),
+    radial-gradient(ellipse at 8% 62%, rgba(0, 190, 190, .14), transparent 34%),
+    linear-gradient(145deg, #070b17 0%, #0c1224 52%, #10152b 100%);
+}
+#adminDashboard::before,
+#adminDashboard::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  filter: blur(75px);
+  opacity: .22;
+  pointer-events: none;
+}
+#adminDashboard::before { background: #6d5dfc; right: -120px; top: 80px; }
+#adminDashboard::after { background: #00b9b0; left: -170px; bottom: 12%; }
+#adminDashboard .section-head,
+#adminDashboard .dashboard-grid,
+#adminDashboard > .card,
+#adminDashboard > #adminLogoutBtn {
+  position: relative;
+  z-index: 1;
+}
+#adminDashboard .section-head {
+  padding: 24px 26px;
+  border: 1px solid rgba(190, 205, 255, .18);
+  border-radius: 22px;
+  background: linear-gradient(135deg, rgba(255,255,255,.12), rgba(255,255,255,.035));
+  box-shadow: 0 18px 48px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.16);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+#adminDashboard .section-head h2 {
+  color: #f5f1ff;
+  font-size: clamp(28px, 4vw, 42px);
+  letter-spacing: -.8px;
+}
+#adminDashboard .section-head .muted { color: #aeb8d4; }
+#adminDashboard .dashboard-grid {
+  gap: 16px;
+  margin: 20px 0 24px;
+}
+#adminDashboard .dashboard-grid .card,
+#adminDashboard > .card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(190, 205, 255, .17);
+  border-radius: 20px;
+  background: linear-gradient(145deg, rgba(255,255,255,.115), rgba(255,255,255,.035));
+  box-shadow: 0 16px 38px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.14);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+#adminDashboard .dashboard-grid .card:hover,
+#adminDashboard > .card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(145, 132, 255, .48);
+  box-shadow: 0 22px 48px rgba(0,0,0,.34), 0 0 24px rgba(105,91,255,.10), inset 0 1px 0 rgba(255,255,255,.18);
+}
+#adminDashboard .dashboard-grid .card {
+  min-height: 132px;
+  padding: 22px;
+}
+#adminDashboard .dashboard-grid .card:nth-child(1) { border-top-color: rgba(115,145,255,.65); }
+#adminDashboard .dashboard-grid .card:nth-child(2) { border-top-color: rgba(0,210,180,.65); }
+#adminDashboard .dashboard-grid .card:nth-child(3) { border-top-color: rgba(90,220,165,.65); }
+#adminDashboard .dashboard-grid .card:nth-child(4) { border-top-color: rgba(190,130,255,.65); }
+#adminDashboard .dashboard-grid .card h2 {
+  color: #f4f3ff;
+  font-size: clamp(25px, 3vw, 34px);
+  letter-spacing: -.5px;
+}
+#adminDashboard .dashboard-grid .card .muted,
+#adminDashboard > .card > .muted { color: #aeb8d4; }
+#adminDashboard > .card {
+  padding: 25px;
+  margin-bottom: 18px;
+}
+#adminDashboard > .card h3 {
+  color: #f2edff;
+  font-size: 19px;
+  letter-spacing: .1px;
+}
+#adminDashboard .dashboard-actions { gap: 12px; }
+#adminDashboard .btn,
+#adminDashboard .outline,
+#adminDashboard button:not(.x) {
+  border-radius: 12px;
+}
+#adminDashboard .btn {
+  background: linear-gradient(120deg, #8274ff, #b4a7ff);
+  color: #111329;
+  box-shadow: 0 8px 22px rgba(111,96,255,.22);
+}
+#adminDashboard .outline {
+  border-color: rgba(173,164,255,.65);
+  color: #dcd7ff;
+  background: rgba(128,116,255,.08);
+}
+#adminDashboard #adminLogoutBtn {
+  background: linear-gradient(120deg, #a84465, #e06b87);
+  color: #fff;
+  border-radius: 12px;
+  box-shadow: 0 8px 22px rgba(180,65,100,.20);
+}
+#adminDashboard input,
+#adminDashboard select,
+#adminDashboard textarea {
+  color: #f5f5ff;
+  background: rgba(8,13,30,.72);
+  border: 1px solid rgba(180,190,235,.22);
+  border-radius: 10px;
+}
+#adminDashboard table { border-collapse: separate; border-spacing: 0; }
+#adminDashboard th {
+  background: rgba(12,18,42,.88);
+  color: #c4c8ed;
+}
+#adminDashboard td {
+  border-color: rgba(190,205,255,.10);
+  color: #e1e5f6;
+}
+#adminDashboard #telegramStatus {
+  display: inline-block;
+  margin: 8px 0 14px;
+  padding: 8px 12px;
+  border: 1px solid rgba(0,210,180,.25);
+  border-radius: 999px;
+  background: rgba(0,190,170,.08);
+  color: #9cebdd;
+  font-size: 12px;
+}
+@media (max-width: 850px) {
+  #adminDashboard { padding: 25px 4vw; }
+  #adminDashboard .section-head { padding: 20px; }
+  #adminDashboard > .card { padding: 19px; }
+  #adminDashboard .dashboard-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 480px) {
+  #adminDashboard .dashboard-grid { gap: 10px; }
+  #adminDashboard .dashboard-grid .card { min-height: 112px; padding: 15px; }
+  #adminDashboard .dashboard-grid .card .muted { font-size: 11px; }
+  #adminDashboard > .card { border-radius: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #adminDashboard .card { transition: none; }
+}
