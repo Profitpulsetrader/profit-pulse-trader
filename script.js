@@ -1,23 +1,39 @@
-// First-visit brand intro. Skipped automatically for reduced-motion users and admin deep links.
-(() => {
+// Daily brand intro: show once after the first successful login from 9:00 AM IST.
+function showDailyLaunchIntroAfterLogin() {
   const intro = document.getElementById("launchIntro");
-  if (!intro || new URLSearchParams(window.location.search).get("admin") === "1") return;
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-  let alreadySeen = false;
-  try { alreadySeen = localStorage.getItem("ppt_launch_intro_seen") === "1"; } catch (_) {}
-  if (alreadySeen) return;
+  if (!intro || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+
+  const indiaTime = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).formatToParts(new Date());
+  const parts = Object.fromEntries(indiaTime.map(part => [part.type, part.value]));
+  const hour = Number(parts.hour);
+  if (hour < 9) return;
+
+  const dayKey = `ppt_daily_intro_${parts.year}-${parts.month}-${parts.day}`;
+  try {
+    if (localStorage.getItem(dayKey) === "1") return;
+    localStorage.setItem(dayKey, "1");
+  } catch (_) {
+    // If storage is unavailable, still show the intro for this successful login.
+  }
+
+  intro.classList.remove("is-leaving");
   intro.classList.add("is-active");
   let dismissed = false;
   const closeIntro = () => {
     if (dismissed) return;
     dismissed = true;
-    try { localStorage.setItem("ppt_launch_intro_seen", "1"); } catch (_) {}
     intro.classList.add("is-leaving");
-    window.setTimeout(() => intro.remove(), 850);
+    window.setTimeout(() => {
+      intro.classList.remove("is-active", "is-leaving");
+    }, 850);
   };
-  document.getElementById("skipLaunch")?.addEventListener("click", closeIntro);
-  window.setTimeout(closeIntro, 4200);
-})();
+  document.getElementById("skipLaunch")?.addEventListener("click", closeIntro, { once: true });
+  window.setTimeout(closeIntro, 950);
+}
 
 // PROFIT PULSE TRADER
 // Supabase connection + public performance summary
@@ -448,6 +464,8 @@ async function adminLogin(email, password) {
       alert("Admin access denied.");
       return;
     }
+
+    showDailyLaunchIntroAfterLogin();
 
     document.getElementById("adminDashboard")
       ?.style.setProperty("display", "block");
@@ -965,6 +983,8 @@ async function memberLogin(existingSession = null, silent = false) {
       }
       return;
     }
+
+    showDailyLaunchIntroAfterLogin();
 
     const membership = result.membership || {};
     setAdminNavState(true);
