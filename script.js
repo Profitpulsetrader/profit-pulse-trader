@@ -2201,9 +2201,36 @@ document.addEventListener("DOMContentLoaded", async () => {
     recoveryUpdateForm?.style.setProperty("display", "none");
     recoveryModal?.classList.add("show");
   });
-  $("#sendRecoveryBtn")?.addEventListener("click", async () => {
+  let recoveryRequestInFlight = false;
+  let recoveryCooldownTimer = null;
+  let recoveryCooldownUntil = 0;
+  const recoveryButton = $("#sendRecoveryBtn");
+  const startRecoveryCooldown = (seconds = 60) => {
+    recoveryCooldownUntil = Date.now() + seconds * 1000;
+    window.clearInterval(recoveryCooldownTimer);
+    const updateRecoveryButton = () => {
+      const remaining = Math.max(0, Math.ceil((recoveryCooldownUntil - Date.now()) / 1000));
+      if (recoveryButton) {
+        recoveryButton.disabled = remaining > 0 || recoveryRequestInFlight;
+        recoveryButton.textContent = remaining > 0
+          ? `Try again in ${remaining}s`
+          : "Send reset link";
+      }
+      if (!remaining) window.clearInterval(recoveryCooldownTimer);
+    };
+    updateRecoveryButton();
+    recoveryCooldownTimer = window.setInterval(updateRecoveryButton, 1000);
+  };
+
+  recoveryButton?.addEventListener("click", async () => {
     const email = recoveryEmail?.value.trim();
     if (!email) { alert("Enter your registered email."); return; }
+    if (recoveryRequestInFlight || Date.now() < recoveryCooldownUntil) return;
+    recoveryRequestInFlight = true;
+    if (recoveryButton) {
+      recoveryButton.disabled = true;
+      recoveryButton.textContent = "Sending…";
+    }
     try {
       const client = await loadSupabase();
       const redirectTo = window.location.origin + window.location.pathname;
@@ -2211,8 +2238,21 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (error) throw error;
       alert("If this email is registered, a password reset link has been sent.");
       recoveryModal?.classList.remove("show");
+      startRecoveryCooldown(60);
     } catch (error) {
-      alert(error.message || "Could not send password reset email.");
+      const message = String(error.message || "");
+      if (error.status === 429 || /rate.?limit|too many requests|over_email_send_rate_limit/i.test(message)) {
+        startRecoveryCooldown(60);
+        alert("Email limit reached. Please wait before requesting another reset link.");
+      } else {
+        alert(error.message || "Could not send password reset email.");
+      }
+    } finally {
+      recoveryRequestInFlight = false;
+      if (Date.now() >= recoveryCooldownUntil && recoveryButton) {
+        recoveryButton.disabled = false;
+        recoveryButton.textContent = "Send reset link";
+      }
     }
   });
   $("#updatePasswordBtn")?.addEventListener("click", async () => {
