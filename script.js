@@ -1640,6 +1640,18 @@ async function adminLoadTrades(segmentFilter = "all") {
   const journalArea = document.getElementById("adminJournalArea");
   if (journalArea) {
     journalArea.replaceChildren();
+    const journalFilters = document.createElement("div");
+    journalFilters.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px;";
+    [["all","All"],["options","Options"],["commodities","Commodities"]].forEach(([value,label]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = value === segmentFilter ? "btn" : "outline";
+      const count = value === "all" ? allTradeRows.length : allTradeRows.filter(t => String(t.segment || "").toLowerCase() === value).length;
+      button.textContent = label + " (" + count + ")";
+      button.addEventListener("click", () => adminLoadTrades(value));
+      journalFilters.appendChild(button);
+    });
+    journalArea.appendChild(journalFilters);
     const summary = document.createElement("p");
     summary.className = "fine";
     summary.textContent = `${tradeRows.length} ${segmentFilter === "all" ? "total" : segmentFilter} trades shown · ${tradeRows.filter(t => String(t.status).toLowerCase() !== "closed").length} active · ${bookingRows.length} recorded bookings`;
