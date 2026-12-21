@@ -923,7 +923,10 @@ async function loadMemberTrades(accessToken) {
         const pages = await Promise.all(offsets.map(fetchPage));
         pages.forEach(page => {
           (page.trades || []).forEach(item => tradeMap.set(String(item.id), item));
-          (page.bookings || []).forEach(item => bookingMap.set(String(item.id), item));
+          (page.bookings || []).forEach(item => {
+            const key = String(item.id || `${item.trade_id || ""}|${item.created_at || ""}`);
+            bookingMap.set(key, item);
+          });
         });
         if (typeof onProgress === "function") {
           onProgress({
