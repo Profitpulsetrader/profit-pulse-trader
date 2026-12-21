@@ -1742,6 +1742,31 @@ async function adminLoadTrades() {
     history.addEventListener("click",async()=>{try{const r=await adminApi(`/admin/trades/${encodeURIComponent(t.id)}/bookings`);const lines=(r.bookings||[]).map(b=>`${new Date(b.created_at).toLocaleString("en-IN")} | ${b.booking_type} | ${b.lots} lots | Qty ${b.quantity} | Exit ${b.exit_price} | P&L ${formatINR(b.pnl)}`);alert(lines.length?lines.join("\n"):"No booking records yet. This list shows actual lot bookings (SL HIT, T3 exit or manual booking). T1/T2 updates alone only adjust the stop-loss and made-high; they do not create booking records.");}catch(e){alert(e.message);}});
     const del=document.createElement("button"); del.type="button"; del.className="outline"; del.textContent="Delete"; del.style.marginLeft="6px";
     del.addEventListener("click",async()=>{if(!confirm("Delete this trade? Trades with booking history cannot be deleted."))return;try{await adminApi(`/admin/trades/${encodeURIComponent(t.id)}`,{method:"DELETE"});await adminLoadTrades();}catch(e){alert(e.message);}});
+    const runTradeAction = async (action, targetNumber, label) => {
+      if (!confirm(`Apply ${label} to ${label === "Target 1" || label === "Target 2" || label === "Target 3" ? t.instrument : t.instrument}?`)) return;
+      try {
+        await adminApi(`/admin/trades/${encodeURIComponent(t.id)}/action`, {
+          method: "POST",
+          body: JSON.stringify({ action, target_number: targetNumber })
+        });
+        await adminLoadTrades();
+      } catch (e) { alert(e.message); }
+    };
+    if (String(t.status).toLowerCase() === "active") {
+      const t1=document.createElement("button"); t1.type="button"; t1.className="outline"; t1.textContent="T1 Hit"; t1.style.marginLeft="6px";
+      t1.addEventListener("click",()=>runTradeAction("target",1,"Target 1"));
+      const t2=document.createElement("button"); t2.type="button"; t2.className="outline"; t2.textContent="T2 Hit"; t2.style.marginLeft="6px";
+      t2.addEventListener("click",()=>runTradeAction("target",2,"Target 2"));
+      const t3=document.createElement("button"); t3.type="button"; t3.className="outline"; t3.textContent="T3 Exit"; t3.style.marginLeft="6px";
+      t3.addEventListener("click",()=>runTradeAction("target",3,"Target 3"));
+      const ctc=document.createElement("button"); ctc.type="button"; ctc.className="outline"; ctc.textContent="SL to Entry"; ctc.style.marginLeft="6px";
+      ctc.addEventListener("click",()=>runTradeAction("ctc",null,"SL to Entry"));
+      const cost=document.createElement("button"); cost.type="button"; cost.className="outline"; cost.textContent="Cost Book"; cost.style.marginLeft="6px";
+      cost.addEventListener("click",()=>runTradeAction("cost_book",null,"Cost Book"));
+      const sl=document.createElement("button"); sl.type="button"; sl.className="outline"; sl.textContent="SL Hit"; sl.style.marginLeft="6px";
+      sl.addEventListener("click",()=>runTradeAction("stop_loss_hit",null,"SL Hit"));
+      actions.append(t1,t2,t3,ctc,cost,sl);
+    }
     actions.append(edit,book,history,del);tr.appendChild(actions);tbody.appendChild(tr);
   });
   if (!tradeRows.length) { const tr=document.createElement("tr"); adminCell(tr,"No trades found"); tbody.appendChild(tr); }
