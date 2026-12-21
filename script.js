@@ -964,6 +964,14 @@ async function refreshMemberTradeUpdates(panel, accessToken) {
 
     const latestTrades = result.trades || [];
     const latestBookings = result.bookings || [];
+    const refreshSignature = JSON.stringify({ trades: latestTrades, bookings: latestBookings });
+    if (panel._memberLastRefreshSignature === refreshSignature) {
+      const unchangedStatus = panel.querySelector("#memberAutoRefreshStatus");
+      if (unchangedStatus) unchangedStatus.textContent = "Auto-refresh: ON · Updated " +
+        new Date().toLocaleTimeString("en-IN");
+      return;
+    }
+    panel._memberLastRefreshSignature = refreshSignature;
     const oldTrades = panel._memberTrades || [];
     const oldBookings = panel._memberBookings || [];
     const tradeMap = new Map(oldTrades.map(trade => [String(trade.id), trade]));
@@ -1433,6 +1441,7 @@ document.addEventListener("keydown", (event) => {
 
       panel._memberTrades = trades;
       panel._memberBookings = bookings;
+      panel._memberLastRefreshSignature = JSON.stringify({ trades, bookings });
       panel._memberTotalTrades = journalLoad.total;
       renderMemberDashboard(panel, trades, bookings);
       renderPremiumTradeJournal(panel, trades, bookings);
