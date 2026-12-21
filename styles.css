@@ -1240,3 +1240,9 @@ table th,
 .session-live-dot::after{content:"";position:absolute;inset:-4px;border:1px solid rgba(69,229,140,.55);border-radius:50%;animation:session-live-pulse 3.2s ease-in-out infinite}
 @keyframes session-live-pulse{0%,100%{transform:scale(.82);opacity:.35;filter:blur(1.5px)}50%{transform:scale(1.45);opacity:.85;filter:blur(2.5px)}}
 @media(prefers-reduced-motion:reduce){.session-live-dot::after{animation:none;opacity:.55;filter:blur(1px)}}
+
+/* Accessible sign-in feedback: visible spinner and clear in-progress state. */
+.modal-box .btn.is-loading{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:132px;opacity:.88;cursor:wait;pointer-events:none}
+.login-spinner{width:16px;height:16px;flex:0 0 16px;border:2px solid rgba(24,35,52,.28);border-top-color:#182334;border-radius:50%;animation:login-spin .75s linear infinite}
+@keyframes login-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.login-spinner{animation:none;border-top-color:currentColor;opacity:.7}}
