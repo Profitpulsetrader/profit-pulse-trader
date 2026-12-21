@@ -438,8 +438,32 @@ async function loadPublicPerformance(client) {
   );
 }
 
+// Shared accessible loading state for member and admin sign-in buttons.
+function setLoginButtonLoading(button, loading) {
+  if (!button) return;
+  if (loading) {
+    if (button.dataset.loginLoading === "true") return;
+    button.dataset.loginOriginalLabel = button.textContent.trim() || "Login";
+    button.dataset.loginLoading = "true";
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    button.classList.add("is-loading");
+    button.innerHTML = '<span class="login-spinner" aria-hidden="true"></span><span>Signing in...</span>';
+  } else {
+    if (button.dataset.loginLoading !== "true") return;
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
+    button.classList.remove("is-loading");
+    button.textContent = button.dataset.loginOriginalLabel || "Login";
+    delete button.dataset.loginLoading;
+    delete button.dataset.loginOriginalLabel;
+  }
+}
+
 // ADMIN LOGIN
 async function adminLogin(email, password) {
+  const loginButton = document.getElementById("adminLoginBtn");
+  setLoginButtonLoading(loginButton, true);
   try {
     const client = await loadSupabase();
 
@@ -496,6 +520,8 @@ async function adminLogin(email, password) {
 
   } catch (error) {
     alert(error.message || "Admin login failed.");
+  } finally {
+    setLoginButtonLoading(loginButton, false);
   }
 }
 
@@ -1000,6 +1026,8 @@ function startMemberTradeAutoRefresh(panel, accessToken) {
 // MEMBER LOGIN
 
 async function memberLogin(existingSession = null, silent = false) {
+  const loginButton = silent ? null : document.getElementById("memberLoginBtn");
+  setLoginButtonLoading(loginButton, true);
   try {
     const email = $("#memberEmail")?.value.trim();
     const password = $("#memberPassword")?.value;
@@ -1442,6 +1470,8 @@ document.addEventListener("keydown", (event) => {
   } catch (error) {
     console.error("Member login:", error);
     if (!silent) alert(error.message || "Member login failed.");
+  } finally {
+    setLoginButtonLoading(loginButton, false);
   }
 }
 // ADMIN DASHBOARD DATA + ACTIONS
@@ -2338,15 +2368,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   });
 
-  // Admin login: Enter submits the credentials just like the Login button.
+  // Admin login: button click or Enter submits the credentials.
+  const submitAdminLogin = () => adminLogin(
+    document.getElementById("adminEmail")?.value || "",
+    document.getElementById("adminPassword")?.value || ""
+  );
+  $("#adminLoginBtn")?.addEventListener("click", submitAdminLogin);
   ["adminEmail", "adminPassword"].forEach(id => {
     document.getElementById(id)?.addEventListener("keydown", event => {
       if (event.key === "Enter") {
         event.preventDefault();
-        adminLogin(
-          document.getElementById("adminEmail")?.value || "",
-          document.getElementById("adminPassword")?.value || ""
-        );
+        submitAdminLogin();
       }
     });
   });
