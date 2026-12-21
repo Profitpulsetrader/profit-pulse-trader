@@ -470,6 +470,7 @@ async function adminLogin(email, password) {
       ?.style.setProperty("display", "block");
     setAdminNavState(true);
     await adminLoadCoupons();
+    await Promise.allSettled([adminLoadTrades(), adminLoadMembers()]);
     const memberNavButton = document.getElementById("loginOpen");
     if (memberNavButton && !document.getElementById("adminProfileNav")) {
       const profile = document.createElement("div");
@@ -1515,7 +1516,7 @@ async function adminLoadTrades() {
   const area = document.getElementById("adminTradeArea");
   if (!area) return;
   area.textContent = "Loading trades…";
-  const result = await adminApi("/admin/trades?status=all&limit=300");
+  const result = await adminApi("/admin/journal?limit=500");
   area.replaceChildren();
   const selectedTradeIds = new Set();
   const bulkBar = document.createElement("div");
@@ -1537,6 +1538,54 @@ async function adminLoadTrades() {
   const thead=document.createElement("thead"); thead.appendChild(head); table.appendChild(thead);
   const tbody=document.createElement("tbody");
   const tradeRows = result.trades || [];
+  const bookingRows = result.bookings || [];
+  const now = new Date();
+  const sameLocalDay = value => {
+    const d = new Date(value);
+    return Number.isFinite(d.getTime()) && d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+  };
+  const sameLocalMonth = value => {
+    const d = new Date(value);
+    return Number.isFinite(d.getTime()) && d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth();
+  };
+  const sumBookingPnl = predicate => bookingRows.reduce((sum, booking) => {
+    const pnl = Number(booking.pnl);
+    return predicate(booking) && Number.isFinite(pnl) ? sum + pnl : sum;
+  }, 0);
+  setText("adminTotalTrades", tradeRows.length);
+  setText("adminTodayPnL", formatINR(sumBookingPnl(b => sameLocalDay(b.created_at))));
+  setText("adminMonthlyPnL", formatINR(sumBookingPnl(b => sameLocalMonth(b.created_at))));
+  const journalArea = document.getElementById("adminJournalArea");
+  if (journalArea) {
+    journalArea.replaceChildren();
+    const summary = document.createElement("p");
+    summary.className = "fine";
+    summary.textContent = `${tradeRows.length} trades · ${tradeRows.filter(t => String(t.status).toLowerCase() !== "closed").length} active · ${bookingRows.length} recorded bookings`;
+    journalArea.appendChild(summary);
+    const wrap = document.createElement("div");
+    wrap.className = "table-wrap";
+    const journal = document.createElement("table");
+    const head = document.createElement("tr");
+    ["Date","Instrument","Segment","Entry","Stop loss","Targets","Made high / Exit","Lots","Qty","P&L","Status","Booking history"].forEach(label => {
+      const th = document.createElement("th"); th.textContent = label; head.appendChild(th);
+    });
+    const thead = document.createElement("thead"); thead.appendChild(head); journal.appendChild(thead);
+    const body = document.createElement("tbody");
+    tradeRows.forEach(t => {
+      const row = document.createElement("tr");
+      const name = [t.instrument,t.strike_price,t.option_type].filter(Boolean).join(" ");
+      const targets = [t.target_1,t.target_2,t.target_3].filter(v => v != null && v !== "").join(" / ") || "—";
+      const madeHigh = t.made_high ?? t.exit_price ?? "—";
+      const related = bookingRows.filter(b => String(b.trade_id) === String(t.id));
+      const details = related.map(b => `${b.booking_type || "Booking"}: ${b.lots || 0} lots @ ${b.exit_price ?? "—"} · ${formatINR(b.pnl)} · ${b.created_at ? new Date(b.created_at).toLocaleString("en-IN") : "—"}`).join(" | ");
+      [t.trade_date,name,t.segment,t.entry_price,t.stop_loss,targets,madeHigh,t.lots,t.quantity,formatINR(t.pnl),t.status,details || "No bookings"].forEach(value => adminCell(row,value));
+      body.appendChild(row);
+    });
+    if (!tradeRows.length) { const row=document.createElement("tr"); const cell=document.createElement("td"); cell.colSpan=12; cell.className="empty"; cell.textContent="No trades found."; row.appendChild(cell); body.appendChild(row); }
+    journal.appendChild(body); wrap.appendChild(journal); journalArea.appendChild(wrap);
+  }
   const refreshSelection = () => {
     selectedCount.textContent = `${selectedTradeIds.size} selected`;
     bulkDelete.disabled = selectedTradeIds.size === 0;
@@ -1645,6 +1694,9 @@ async function adminLoadMembers() {
   headingCount.textContent = `${(result.members || []).length} records`;
   heading.append(headingTitle, headingCount);
   area.appendChild(heading);
+
+  const activeMembers = (result.members || []).filter(m => String(m.status || "").toLowerCase() === "active").length;
+  setText("adminActiveMembers", activeMembers);
 
   const list = document.createElement("div");
   list.className = "admin-members-list";
