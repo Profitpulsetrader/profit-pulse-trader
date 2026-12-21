@@ -1178,3 +1178,54 @@ select,input[type=date]{background-color:#112238;border-color:var(--ppt-line)}se
 .wisdom-card{position:relative;overflow:hidden;padding:clamp(24px,5vw,48px);border:1px solid rgba(177,199,220,.2);border-radius:22px;background:radial-gradient(ellipse at 85% 0%,rgba(85,201,173,.12),transparent 42%),radial-gradient(ellipse at 0% 100%,rgba(216,189,131,.09),transparent 42%),linear-gradient(145deg,rgba(24,42,62,.92),rgba(9,19,33,.96));box-shadow:0 18px 44px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.07);text-align:center}
 .wisdom-mark{display:block;color:var(--ppt-jade-soft);font:700 76px/1 Georgia,serif;opacity:.8}.wisdom-topic{margin:8px 0 20px;color:var(--ppt-champagne);font-size:12px;font-weight:800;letter-spacing:2px}.wisdom-card blockquote{max-width:850px;margin:0 auto;color:var(--ppt-text);font-size:clamp(22px,3.3vw,34px);font-weight:600;line-height:1.45}.wisdom-author{margin:22px 0 4px;color:var(--ppt-jade-soft);font-weight:750}.wisdom-date{margin:0;color:var(--ppt-muted);font-size:12px}.wisdom-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:22px}.wisdom-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 15px;border:1px solid rgba(85,201,173,.35);border-radius:10px;color:var(--ppt-jade-soft)}.session-panel{display:flex;align-items:center;justify-content:space-between;gap:24px}.session-panel h3{color:var(--ppt-champagne-bright)}.session-panel p,.session-panel li{color:var(--ppt-text-soft)}.session-panel ul{padding-left:20px}.session-panel .btn{flex:0 0 auto;white-space:normal;text-align:center}
 @media(max-width:680px){.wisdom-card{padding:25px 18px}.wisdom-mark{font-size:58px}.wisdom-actions>*{flex:1 1 145px}.session-panel{align-items:stretch;flex-direction:column}.session-panel .btn{width:100%}}
+
+/* ===== PERFORMANCE PASS: reduce GPU-heavy motion and glass blur ===== */
+@media (prefers-reduced-motion: no-preference) {
+  /* Keep the visual design, but stop continuous decorative motion. */
+  .hero-visual *,
+  .launch-intro *,
+  .launch-orbit,
+  .launch-candles i,
+  .visual-halo,
+  .visual-core,
+  .visual-ring,
+  .float-candle {
+    animation: none !important;
+  }
+}
+
+/* Backdrop blur is expensive when large areas move or scroll underneath it. */
+.top,
+.hero-card,
+.panel,
+.plan,
+.stats article,
+.section > .panel,
+.section > .stats article,
+#memberAccount,
+#adminDashboard .section-head,
+#adminDashboard .dashboard-grid .card,
+#adminDashboard > .card,
+table th,
+.modal,
+.payment-status-overlay {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Remove large decorative blur filters while retaining their gradients. */
+#adminDashboard::before,
+#adminDashboard::after,
+.hero:before,
+.visual-halo {
+  filter: none !important;
+}
+
+/* Keep interactions responsive without long animated transitions. */
+.btn,
+.plan,
+#adminDashboard .dashboard-grid .card,
+#adminDashboard > .card,
+.floating-support {
+  transition-duration: .12s !important;
+}
