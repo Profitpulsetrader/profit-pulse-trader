@@ -985,9 +985,10 @@ async function refreshMemberTradeUpdates(panel, accessToken) {
       ...oldTrades.filter(trade => !latestIds.has(String(trade.id)))
     ];
 
-    const bookingMap = new Map(oldBookings.map(booking => [String(booking.id), booking]));
-    latestBookings.forEach(booking => bookingMap.set(String(booking.id), {
-      ...(bookingMap.get(String(booking.id)) || {}),
+    const bookingKey = booking => String(booking.id || `${booking.trade_id || ""}|${booking.created_at || ""}`);
+    const bookingMap = new Map(oldBookings.map(booking => [bookingKey(booking), booking]));
+    latestBookings.forEach(booking => bookingMap.set(bookingKey(booking), {
+      ...(bookingMap.get(bookingKey(booking)) || {}),
       ...booking
     }));
 
