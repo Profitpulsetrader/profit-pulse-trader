@@ -11,7 +11,7 @@
   - Options: ₹3,599 monthly / ₹10,797 quarterly.
   - Commodities: ₹3,599 monthly / ₹10,797 quarterly.
   - Options + Commodities: ₹6,669 monthly / ₹20,007 quarterly.
-- Payment checkout is not live; do not accept real payments until Razorpay integration and server-side verification are completed.
+- Manual UPI payment flow is implemented: the membership form displays a payment QR/UPI intent with the selected plan amount, collects payment reference and screenshot evidence, and submits an application for admin review. Admin approval requires explicit confirmation that the funds are visible as credited in the bank before membership activation. No Razorpay integration is planned.
 
 ## Current 3D / brand experience update
 - CSS-based 3D-inspired homepage hero with animated metallic core, orbit rings and floating candlesticks.
