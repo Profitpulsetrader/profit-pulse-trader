@@ -465,7 +465,6 @@ async function adminLogin(email, password) {
       return;
     }
 
-    showDailyLaunchIntroAfterLogin();
 
     document.getElementById("adminDashboard")
       ?.style.setProperty("display", "block");
@@ -982,12 +981,19 @@ async function refreshMemberTradeUpdates(panel, accessToken) {
 
 function startMemberTradeAutoRefresh(panel, accessToken) {
   window.clearInterval(memberTradeRefreshTimer);
-  memberTradeRefreshTimer = window.setInterval(
-    () => refreshMemberTradeUpdates(panel, accessToken),
-    10000
-  );
+  const runRefresh = () => {
+    if (!document.hidden) refreshMemberTradeUpdates(panel, accessToken);
+  };
+  // Preserve the 10-second live update requirement, but avoid background polling.
+  memberTradeRefreshTimer = window.setInterval(runRefresh, 10000);
   const status = panel.querySelector("#memberAutoRefreshStatus");
   if (status) status.textContent = "Auto-refresh: ON · Every 10 seconds";
+  if (!panel._memberVisibilityHandler) {
+    panel._memberVisibilityHandler = () => {
+      if (!document.hidden && panel.isConnected) runRefresh();
+    };
+    document.addEventListener("visibilitychange", panel._memberVisibilityHandler);
+  }
 }
 
 // MEMBER LOGIN
@@ -1046,7 +1052,6 @@ async function memberLogin(existingSession = null, silent = false) {
       return;
     }
 
-    showDailyLaunchIntroAfterLogin();
 
     const membership = result.membership || {};
     setAdminNavState(true);
