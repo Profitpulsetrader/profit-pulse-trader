@@ -652,7 +652,13 @@ function renderPremiumTradeJournal(panel, trades, bookings = [], filter = "all")
     return;
   }
 
-  filtered.forEach((trade, index) => {
+  // Keep the DOM lightweight on phones and older PCs. All records remain
+  // available for dashboard totals and filters; the table paints the latest 100.
+  const visibleTrades = filtered.slice(0, 100);
+  if (count && filtered.length > visibleTrades.length) {
+    count.textContent += ` · showing latest ${visibleTrades.length}`;
+  }
+  visibleTrades.forEach((trade, index) => {
     const row = document.createElement("tr");
     const values = [
       index + 1,
@@ -879,68 +885,60 @@ function renderMemberDashboard(panel, trades, bookings = []) {
       `${trades.length} trades loaded · ${active.length} active · ${closed.length} closed · ${partialCount} partially booked`;
   }
 }
-// LOAD ALL MEMBER JOURNAL PAGES
+// LOAD THE FIRST JOURNAL PAGE IMMEDIATELY; FETCH OLDER PAGES IN THE BACKGROUND.
 async function loadMemberTrades(accessToken) {
-  const allTrades = [];
-  const allBookings = [];
   const pageSize = 100;
   const maxTrades = 10000;
   const endpoint = "https://profit-pulse-trader-backend.onrender.com/member/trades";
-
-  async function fetchPage(offset) {
+  const fetchPage = async offset => {
     const response = await fetch(
       `${endpoint}?limit=${pageSize}&offset=${offset}`,
-      {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${accessToken}`
-        }
-      }
+      { method: "GET", headers: { Authorization: `Bearer ${accessToken}` } }
     );
-
     const result = await response.json().catch(() => ({}));
-
     if (!response.ok) {
-      throw new Error(
-        result.message ||
-        `Trade Journal request failed (${response.status}).`
-      );
+      throw new Error(result.message || `Trade Journal request failed (${response.status}).`);
     }
-
     return result;
-  }
+  };
 
-  // Fetch the first page to learn the exact total before loading the rest.
   const firstResult = await fetchPage(0);
-  const firstTrades = firstResult.trades || [];
-  allTrades.push(...firstTrades);
-  allBookings.push(...(firstResult.bookings || []));
-
+  const trades = firstResult.trades || [];
+  const bookings = firstResult.bookings || [];
   const reportedTotal = Number(firstResult.pagination?.total);
   const total = Number.isFinite(reportedTotal)
-    ? Math.min(Math.max(reportedTotal, firstTrades.length), maxTrades)
-    : firstTrades.length;
+    ? Math.min(Math.max(reportedTotal, trades.length), maxTrades)
+    : trades.length;
 
-  // Small parallel batches reduce serial waiting without flooding the API.
-  const batchSize = 4;
-  for (let offset = pageSize; offset < total; offset += pageSize * batchSize) {
-    const offsets = [];
-    for (
-      let pageOffset = offset;
-      pageOffset < total && pageOffset < offset + pageSize * batchSize;
-      pageOffset += pageSize
-    ) {
-      offsets.push(pageOffset);
+  return {
+    trades,
+    bookings,
+    total,
+    loadRemaining: async onProgress => {
+      const tradeMap = new Map(trades.map(item => [String(item.id), item]));
+      const bookingMap = new Map(bookings.map(item => [String(item.id), item]));
+      // Two requests at a time keeps mobile networks and low-memory devices responsive.
+      for (let offset = pageSize; offset < total; offset += pageSize * 2) {
+        const offsets = [offset, offset + pageSize].filter(value => value < total);
+        const pages = await Promise.all(offsets.map(fetchPage));
+        pages.forEach(page => {
+          (page.trades || []).forEach(item => tradeMap.set(String(item.id), item));
+          (page.bookings || []).forEach(item => bookingMap.set(String(item.id), item));
+        });
+        if (typeof onProgress === "function") {
+          onProgress({
+            trades: [...tradeMap.values()],
+            bookings: [...bookingMap.values()],
+            loaded: tradeMap.size,
+            total
+          });
+        }
+        // Yield between batches so scrolling, taps and painting remain responsive.
+        await new Promise(resolve => window.setTimeout(resolve, 0));
+      }
+      return { trades: [...tradeMap.values()], bookings: [...bookingMap.values()] };
     }
-
-    const results = await Promise.all(offsets.map(fetchPage));
-    for (const result of results) {
-      allTrades.push(...(result.trades || []));
-      allBookings.push(...(result.bookings || []));
-    }
-  }
-
-  return { trades: allTrades, bookings: allBookings };
+  };
 }
 
 // Member-only live trade refresh: update the journal without reloading the page.
@@ -1429,13 +1427,36 @@ document.addEventListener("keydown", (event) => {
         });
     }
 
-    try {const { trades, bookings } = await loadMemberTrades(accessToken);
+    try {
+      const journalLoad = await loadMemberTrades(accessToken);
+      const { trades, bookings } = journalLoad;
 
       panel._memberTrades = trades;
       panel._memberBookings = bookings;
+      panel._memberTotalTrades = journalLoad.total;
       renderMemberDashboard(panel, trades, bookings);
       renderPremiumTradeJournal(panel, trades, bookings);
       startMemberTradeAutoRefresh(panel, accessToken);
+
+      // Older history loads after the dashboard is interactive; no full-page wait.
+      if (journalLoad.total > trades.length) {
+        const countNote = panel.querySelector("#memberTradeCount");
+        if (countNote) countNote.textContent += " · Loading older history in background…";
+        void journalLoad.loadRemaining(progress => {
+          if (!panel.isConnected) return;
+          panel._memberTrades = progress.trades;
+          panel._memberBookings = progress.bookings;
+          if (countNote) {
+            countNote.textContent = `Loading history: ${progress.loaded.toLocaleString("en-IN")} / ${progress.total.toLocaleString("en-IN")} trades…`;
+          }
+        }).then(all => {
+          if (!panel.isConnected) return;
+          panel._memberTrades = all.trades;
+          panel._memberBookings = all.bookings;
+          renderMemberDashboard(panel, all.trades, all.bookings);
+          renderPremiumTradeJournal(panel, all.trades, all.bookings, panel.dataset.tradeFilter || "all");
+        }).catch(error => console.warn("Background trade history:", error.message));
+      }
 
     } catch (journalError) {
       console.error("Member dashboard:", journalError);
