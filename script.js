@@ -1579,12 +1579,26 @@ function adminCell(row, value) {
   row.appendChild(cell);
 }
 
-async function adminLoadTrades() {
+async function adminLoadTrades(segmentFilter = "all") {
   const area = document.getElementById("adminTradeArea");
   if (!area) return;
   area.textContent = "Loading trades…";
   const result = await adminApi("/admin/journal?limit=500");
   area.replaceChildren();
+  const allTradeRows = result.trades || [];
+  const tradeRows = segmentFilter === "all" ? allTradeRows : allTradeRows.filter(t => String(t.segment || "").toLowerCase() === segmentFilter);
+  const filterBar = document.createElement("div");
+  filterBar.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;";
+  [["all","All"],["options","Options"],["commodities","Commodities"]].forEach(([value,label]) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = value === segmentFilter ? "btn" : "outline";
+    const count = value === "all" ? allTradeRows.length : allTradeRows.filter(t => String(t.segment || "").toLowerCase() === value).length;
+    button.textContent = label + " (" + count + ")";
+    button.addEventListener("click", () => adminLoadTrades(value));
+    filterBar.appendChild(button);
+  });
+  area.appendChild(filterBar);
   const selectedTradeIds = new Set();
   const bulkBar = document.createElement("div");
   bulkBar.style.cssText = "display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px;";
@@ -1604,7 +1618,6 @@ async function adminLoadTrades() {
   ["Date", "Trade", "Entry", "SL", "Lots", "Qty", "P&L", "Status", "Actions"].forEach(x => { const th=document.createElement("th"); th.textContent=x; head.appendChild(th); });
   const thead=document.createElement("thead"); thead.appendChild(head); table.appendChild(thead);
   const tbody=document.createElement("tbody");
-  const tradeRows = result.trades || [];
   const bookingRows = result.bookings || [];
   const now = new Date();
   const sameLocalDay = value => {
@@ -1629,7 +1642,7 @@ async function adminLoadTrades() {
     journalArea.replaceChildren();
     const summary = document.createElement("p");
     summary.className = "fine";
-    summary.textContent = `${tradeRows.length} trades · ${tradeRows.filter(t => String(t.status).toLowerCase() !== "closed").length} active · ${bookingRows.length} recorded bookings`;
+    summary.textContent = `${tradeRows.length} ${segmentFilter === "all" ? "total" : segmentFilter} trades shown · ${tradeRows.filter(t => String(t.status).toLowerCase() !== "closed").length} active · ${bookingRows.length} recorded bookings`;
     journalArea.appendChild(summary);
     const wrap = document.createElement("div");
     wrap.className = "table-wrap";
@@ -1769,7 +1782,7 @@ async function adminLoadTrades() {
     }
     actions.append(edit,book,history,del);tr.appendChild(actions);tbody.appendChild(tr);
   });
-  if (!tradeRows.length) { const tr=document.createElement("tr"); adminCell(tr,"No trades found"); tbody.appendChild(tr); }
+  if (!tradeRows.length) { const tr=document.createElement("tr"); const cell=document.createElement("td"); cell.colSpan=10; cell.className="empty"; cell.textContent=segmentFilter === "all" ? "No trades found." : "No " + segmentFilter + " trades found."; tr.appendChild(cell); tbody.appendChild(tr); }
   table.appendChild(tbody); tableWrap.appendChild(table); area.appendChild(tableWrap);
 }
 
