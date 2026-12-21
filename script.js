@@ -119,6 +119,20 @@ function preparePublicPerformanceUI() {
     stats.appendChild(article);
   }
 
+  if (stats) {
+    [["Options P&L", "sOptionsPnl"], ["Commodities P&L", "sCommoditiesPnl"]].forEach(([label,id]) => {
+      if (document.getElementById(id)) return;
+      const article = document.createElement("article");
+      const caption = document.createElement("small");
+      const value = document.createElement("b");
+      caption.textContent = label;
+      value.id = id;
+      value.textContent = "Loading…";
+      article.append(caption, value);
+      stats.appendChild(article);
+    });
+  }
+
   const monthlyPanel =
     document.getElementById("monthlyRows")?.closest(".panel");
 
@@ -357,6 +371,18 @@ function renderPerformanceRows(
 // Load public performance from Supabase V2
 async function loadPublicPerformance(client) {
   preparePublicPerformanceUI();
+
+  fetch("https://profit-pulse-trader-backend.onrender.com/public/segment-pnl")
+    .then(response => { if (!response.ok) throw new Error("Segment P&L unavailable"); return response.json(); })
+    .then(result => {
+      setText("sOptionsPnl", formatINR(result.options_pnl));
+      setText("sCommoditiesPnl", formatINR(result.commodities_pnl));
+    })
+    .catch(error => {
+      console.warn("Public segment P&L:", error.message);
+      setText("sOptionsPnl", "—");
+      setText("sCommoditiesPnl", "—");
+    });
 
   const { data, error } = await client.rpc(
     "get_public_performance_v2"
