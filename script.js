@@ -1246,10 +1246,13 @@ async function memberLogin(existingSession = null, silent = false) {
       const statusResult = await statusResponse.json().catch(() => ({}));
       if (!statusResponse.ok) throw new Error(statusResult.message || "Unable to check Telegram status.");
       if (statusResult.linked) {
-        telegramStatus.textContent = "Linked to Telegram" + (statusResult.username ? " · @" + statusResult.username : "") + ". Channel invite is delivered by the bot when membership is active.";
-        telegramButton.textContent = "Generate New Telegram Link";
+        telegramStatus.textContent = "Telegram account linked" + (statusResult.username ? " · @" + statusResult.username : "") + ". This account stays linked across renewals. Contact support if you need to change it.";
+        telegramButton.hidden = true;
+        telegramButton.disabled = true;
       } else {
-        telegramStatus.textContent = "Not linked yet. Link your Telegram account to receive private channel invites.";
+        telegramStatus.textContent = "Not linked yet. Link your Telegram account once to receive private channel invites.";
+        telegramButton.hidden = false;
+        telegramButton.textContent = "Link Telegram Account";
       }
     } catch (telegramStatusError) {
       telegramStatus.textContent = telegramStatusError.message || "Telegram status unavailable.";
