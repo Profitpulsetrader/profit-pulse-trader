@@ -875,7 +875,7 @@ function renderMemberDashboard(panel, trades, bookings = []) {
     ["Weekly P&L", formatINR(weeklyPnl), "all"],
     ["Monthly P&L", formatINR(monthlyPnl), "all"],
     ["Options P&L", formatINR(optionsPnl), "options"],
-    ["Commodities P&L", formatINR(commoditiesPnl), "commodities"],
+    ["Commodities P&L", formatINR(commoditiesPnl), "summary-only"],
     ["Wins", wins.length, "wins"],
     ["Losses", losses.length, "losses"],
     ["Partially Booked", partialCount, "partial"]
@@ -893,17 +893,40 @@ function renderMemberDashboard(panel, trades, bookings = []) {
     card.querySelector("small").textContent = label;
     card.querySelector("b").textContent = String(value);
 
-    card.addEventListener("click", () => {
-      panel.dataset.tradeFilter = filter;
-      renderPremiumTradeJournal(panel, trades, bookings, filter);
-      grid.querySelectorAll(".member-metric-card")
-        .forEach(item => item.classList.toggle("selected", item === card));
-      panel.querySelector("#premiumJournal")
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
+    if (filter === "summary-only") {
+      card.disabled = true;
+      card.style.cursor = "default";
+      card.setAttribute("aria-label", "Commodities P&L summary only. Commodity trade details are not included in this membership.");
+    } else {
+      card.addEventListener("click", () => {
+        panel.dataset.tradeFilter = filter;
+        renderPremiumTradeJournal(panel, trades, bookings, filter);
+        grid.querySelectorAll(".member-metric-card")
+          .forEach(item => item.classList.toggle("selected", item === card));
+        panel.querySelector("#premiumJournal")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
 
     grid.appendChild(card);
   });
+
+  const commodityMetric = [...grid.querySelectorAll(".member-metric-card")]
+    .find(card => card.querySelector("small")?.textContent === "Commodities P&L");
+  const commodityValue = commodityMetric?.querySelector("b");
+  if (commodityValue) {
+    commodityValue.textContent = "Loading…";
+    fetch("https://profit-pulse-trader-backend.onrender.com/public/segment-pnl")
+      .then(response => {
+        if (!response.ok) throw new Error("Public commodity P&L unavailable.");
+        return response.json();
+      })
+      .then(result => { commodityValue.textContent = formatINR(result.commodities_pnl); })
+      .catch(error => {
+        console.warn("Member commodity P&L summary:", error.message);
+        commodityValue.textContent = "—";
+      });
+  }
 
   const note = panel.querySelector("#memberTradeCount");
   if (note) {
