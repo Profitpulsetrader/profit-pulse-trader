@@ -1236,7 +1236,7 @@ table th,
   transition-duration: .12s !important;
 }
 
-.session-price{display:inline-flex;align-items:center;gap:9px;white-space:nowrap;padding:10px 14px;font-weight:800;letter-spacing:.35px}
+.session-price{display:inline-flex;align-items:center;gap:11px;white-space:nowrap;padding:13px 18px;font-size:clamp(14px,1.15vw,17px);font-weight:850;letter-spacing:.45px;min-height:46px}
 .session-live-dot{position:relative;display:inline-block;flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:#45e58c;box-shadow:0 0 7px rgba(69,229,140,.75),0 0 15px rgba(69,229,140,.35)}
 .session-live-dot::after{content:"";position:absolute;inset:-4px;border:1px solid rgba(69,229,140,.55);border-radius:50%;animation:session-live-pulse 3.2s ease-in-out infinite}
 @keyframes session-live-pulse{0%,100%{transform:scale(.82);opacity:.35;filter:blur(1.5px)}50%{transform:scale(1.45);opacity:.85;filter:blur(2.5px)}}
