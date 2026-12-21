@@ -1247,3 +1247,17 @@ table th,
 .login-spinner{width:16px;height:16px;flex:0 0 16px;border:2px solid rgba(24,35,52,.28);border-top-color:#182334;border-radius:50%;animation:login-spin .75s linear infinite}
 @keyframes login-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.login-spinner{animation:none;border-top-color:currentColor;opacity:.7}}
+ 
+/* Balanced bull/bear hero composition */
+.visual-core{border-radius:50%;overflow:visible;flex-shrink:0}
+.market-animal{position:absolute;z-index:1;top:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:76px;height:92px;border:1px solid rgba(221,190,120,.3);border-radius:22px;background:linear-gradient(150deg,rgba(26,48,70,.92),rgba(7,15,26,.72));box-shadow:0 12px 30px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.08);transform:translateY(-58%);animation:animalDrift 6s ease-in-out infinite;pointer-events:none}
+.market-animal span{font-size:43px;line-height:1;filter:drop-shadow(0 3px 8px rgba(0,0,0,.35))}
+.market-animal small{font-size:8px;font-weight:850;letter-spacing:2px;color:#d9bd7b}
+.bull-mark{left:5%;border-color:rgba(222,178,83,.38)}
+.bull-mark span{color:#e6bd69;text-shadow:0 0 18px rgba(220,174,75,.25)}
+.bear-mark{right:5%;animation-delay:-3s;border-color:rgba(126,174,190,.35)}
+.bear-mark span{font-size:39px;filter:grayscale(1) drop-shadow(0 3px 8px rgba(0,0,0,.4))}
+@keyframes animalDrift{0%,100%{translate:0 0}50%{translate:0 -5px}}
+@media(max-width:850px){.market-animal{width:58px;height:72px;top:48%;border-radius:17px}.market-animal span{font-size:34px}.bear-mark span{font-size:31px}.bull-mark{left:1%}.bear-mark{right:1%}.visual-core{width:145px;height:145px}.visual-ring{width:220px;height:85px}.visual-ring-b{width:235px;height:105px}}
+@media(max-width:420px){.market-animal{width:48px;height:62px}.market-animal span{font-size:29px}.bear-mark span{font-size:27px}.visual-core{width:132px;height:132px}.visual-ring{width:195px;height:76px}.visual-ring-b{width:210px;height:92px}}
+@media(prefers-reduced-motion:reduce){.market-animal{animation:none}}
