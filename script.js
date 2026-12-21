@@ -663,7 +663,7 @@ function renderPremiumTradeJournal(panel, trades, bookings = [], filter = "all")
     const values = [
       index + 1,
       formatJournalDate(trade.trade_date),
-      [trade.instrument, trade.strike_price, trade.option_type]
+      [trade.instrument, trade.strike_price, trade.option_type, trade.segment === "Commodities" ? (trade.trade_direction || "BUY") : null]
         .filter(Boolean).join(" ") || "—",
       trade.segment || "—",
       trade.expiry_date ? formatJournalDate(trade.expiry_date) : "—",
