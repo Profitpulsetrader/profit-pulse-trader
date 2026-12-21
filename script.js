@@ -1689,11 +1689,45 @@ async function adminLoadTrades() {
     const actions=document.createElement("td");
     const edit=document.createElement("button"); edit.type="button"; edit.className="outline"; edit.textContent="Edit";
     edit.addEventListener("click", async()=>{
-      const entry=prompt("Update entry price", String(t.entry_price ?? "")); if(entry===null) return;
-      const sl=prompt("Update stop loss", String(t.stop_loss ?? "")); if(sl===null) return;
-      const payload={entry_price:Number(entry), stop_loss:sl.trim()===""?null:Number(sl)};
-      if(!Number.isFinite(payload.entry_price)||payload.entry_price<=0||(payload.stop_loss!==null&&!Number.isFinite(payload.stop_loss))){alert("Invalid numeric value");return;}
-      try{await adminApi(`/admin/trades/${encodeURIComponent(t.id)}`,{method:"PATCH",body:JSON.stringify(payload)});await adminLoadTrades();}catch(e){alert(e.message);}
+      const ask = (label, value) => prompt(label, value == null ? "" : String(value));
+      const segment = ask("Segment (Options / Commodities)", t.segment || "Options"); if(segment===null)return;
+      const instrument = ask("Instrument", t.instrument || ""); if(instrument===null)return;
+      const direction = ask("Direction (BUY / SELL)", t.trade_direction || "BUY"); if(direction===null)return;
+      const entry = ask("Entry price", t.entry_price); if(entry===null)return;
+      const sl = ask("Stop loss (blank to clear)", t.stop_loss); if(sl===null)return;
+      const t1 = ask("Target 1 (blank to clear)", t.target_1); if(t1===null)return;
+      const t2 = ask("Target 2 (blank to clear)", t.target_2); if(t2===null)return;
+      const t3 = ask("Target 3 (blank to clear)", t.target_3); if(t3===null)return;
+      const lotsText = ask("Total lots", t.lots); if(lotsText===null)return;
+      const quantityText = ask("Total quantity", t.quantity); if(quantityText===null)return;
+      const strikeText = ask("Strike (Options; blank for Commodities)", t.strike_price); if(strikeText===null)return;
+      const optionType = ask("Option type (CE / PE; blank for Commodities)", t.option_type); if(optionType===null)return;
+      const payload = {
+        segment: segment.trim(),
+        instrument: instrument.trim().toUpperCase(),
+        trade_direction: direction.trim().toUpperCase(),
+        entry_price: Number(entry),
+        stop_loss: sl.trim()===""?null:Number(sl),
+        target_1: t1.trim()===""?null:Number(t1),
+        target_2: t2.trim()===""?null:Number(t2),
+        target_3: t3.trim()===""?null:Number(t3),
+        lots: Number(lotsText),
+        quantity: Number(quantityText),
+        strike_price: strikeText.trim()===""?null:Number(strikeText),
+        option_type: optionType.trim()===""?null:optionType.trim().toUpperCase()
+      };
+      if(!["Options","Commodities"].includes(payload.segment) || !payload.instrument ||
+        !["BUY","SELL"].includes(payload.trade_direction) ||
+        !Number.isFinite(payload.entry_price)||payload.entry_price<=0 ||
+        !Number.isInteger(payload.lots)||payload.lots<=0 ||
+        !Number.isInteger(payload.quantity)||payload.quantity<=0 ||
+        [payload.stop_loss,payload.target_1,payload.target_2,payload.target_3,payload.strike_price].some(v=>v!==null&&!Number.isFinite(v))) {
+        alert("Invalid trade details. Check segment, direction, prices, lots and quantity."); return;
+      }
+      try {
+        await adminApi(`/admin/trades/${encodeURIComponent(t.id)}`,{method:"PATCH",body:JSON.stringify(payload)});
+        await adminLoadTrades();
+      } catch(e) { alert(e.message); }
     });
     const book=document.createElement("button"); book.type="button"; book.className="outline"; book.textContent="Book Lots"; book.style.marginLeft="6px";
     book.addEventListener("click",async()=>{
@@ -1721,7 +1755,8 @@ function adminShowTradeForm() {
     <form id="adminTradeForm" class="panel" style="margin-top:16px;display:grid;gap:10px;">
       <h3>New Trade</h3>
       <label>Segment <select name="segment"><option>Options</option><option>Commodities</option></select></label>
-      <label>Instrument <input name="instrument" required placeholder="NIFTY"></label>
+      <label>Instrument <input name="instrument" required placeholder="NIFTY / GOLD / NATURAL GAS"></label>
+      <label>Direction <select name="trade_direction"><option value="BUY">BUY</option><option value="SELL">SELL</option></select></label>
       <label>Option type <select name="option_type"><option value="CE">CE</option><option value="PE">PE</option><option value="">Not applicable</option></select></label>
       <label>Strike <input name="strike_price" type="number" step="any"></label>
       <label>Entry price <input name="entry_price" type="number" min="0.01" step="any" required></label>
