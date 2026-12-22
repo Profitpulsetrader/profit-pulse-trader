@@ -856,11 +856,12 @@ function renderMemberDashboard(panel, trades, bookings = []) {
     const key = /option|fo|f&o/.test(segment) ? "Options" : "Commodities";
     const aggregate = stats[key];
     if (aggregate && Number.isFinite(Number(aggregate.closed))) {
-      const total = Number(aggregate.closed);
       const won = Number(aggregate.wins) || 0;
-      return total
-        ? (won / total * 100).toFixed(1) + "% (" + won + "/" + total + ")"
-        : "— (0 trades)";
+      const lost = Number(aggregate.losses) || 0;
+      const decisive = won + lost;
+      return decisive
+        ? (won / decisive * 100).toFixed(1) + "% (" + won + "/" + decisive + ")"
+        : "— (0 decided trades)";
     }
     const segmentClosed = closed.filter(trade => /option|fo|f&o/.test(segment)
       ? /option|fo|f&o/.test(getTradeSegment(trade))
@@ -876,6 +877,10 @@ function renderMemberDashboard(panel, trades, bookings = []) {
   };
   const optionsWinRate = segmentWinRate("options");
   const commoditiesWinRate = segmentWinRate("commodities");
+  let segmentStats = {};
+  try { segmentStats = JSON.parse(panel.dataset.segmentStats || "{}"); } catch (_) {}
+  const optionsBreakeven = Number(segmentStats.Options?.breakeven) || 0;
+  const commoditiesBreakeven = Number(segmentStats.Commodities?.breakeven) || 0;
 
   const partialCount = active.filter(trade =>
     bookings.some(booking =>
@@ -911,6 +916,8 @@ function renderMemberDashboard(panel, trades, bookings = []) {
     ["Closed Trades", closed.length, "closed"],
     ["Options Win Rate", optionsWinRate, "options"],
     ["Commodities Win Rate", commoditiesWinRate, "commodities"],
+    ["Options Breakeven / Cost Booked", optionsBreakeven, "options"],
+    ["Commodities Breakeven / Cost Booked", commoditiesBreakeven, "commodities"],
     ["Active Calls", active.length, "active"],
     ["Weekly P&L", formatINR(weeklyPnl), "all"],
     ["Monthly P&L", formatINR(monthlyPnl), "all"],
