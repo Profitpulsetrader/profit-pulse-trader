@@ -851,6 +851,17 @@ function renderMemberDashboard(panel, trades, bookings = []) {
     ? (wins.length / closed.length * 100).toFixed(1) + "%"
     : "—";
   const segmentWinRate = segment => {
+    let stats = {};
+    try { stats = JSON.parse(panel.dataset.segmentStats || "{}"); } catch (_) {}
+    const key = /option|fo|f&o/.test(segment) ? "Options" : "Commodities";
+    const aggregate = stats[key];
+    if (aggregate && Number.isFinite(Number(aggregate.closed))) {
+      const total = Number(aggregate.closed);
+      const won = Number(aggregate.wins) || 0;
+      return total
+        ? (won / total * 100).toFixed(1) + "% (" + won + "/" + total + ")"
+        : "— (0 trades)";
+    }
     const segmentClosed = closed.filter(trade => /option|fo|f&o/.test(segment)
       ? /option|fo|f&o/.test(getTradeSegment(trade))
       : /commodit|mcx/.test(getTradeSegment(trade)));
@@ -1169,6 +1180,7 @@ async function memberLogin(existingSession = null, silent = false) {
       Array.isArray(result.allowed_segments) ? result.allowed_segments : []
     );
     panel.dataset.segmentPnl = JSON.stringify(result.segment_pnl || {});
+    panel.dataset.segmentStats = JSON.stringify(result.segment_stats || {});
     panel.dataset.membershipPlan = String(result.membership?.plan || "");
     panel.style.marginTop = "16px";
 
