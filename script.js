@@ -603,7 +603,7 @@ function renderPremiumTradeJournal(panel, trades, bookings = [], filter = "all")
     return [...new Set([...stored, ...planSegments])];
   })();
   const hasOptions = allowedSegments.some(segment => /option|fo|f&o/i.test(segment));
-  const hasCommodities = allowedSegments.some(segment => /commodity|mcx/i.test(segment));
+  const hasCommodities = allowedSegments.some(segment => /commodit|mcx/i.test(segment));
   const tabs = [{ label: "All Trades", filter: "all" }];
   if (hasOptions) tabs.push({ label: "Options", filter: "options" });
   // Keep both segment tabs visible even when a segment currently has zero trades.
@@ -659,7 +659,7 @@ function renderPremiumTradeJournal(panel, trades, bookings = [], filter = "all")
     if (filter === "losses") return isClosed && outcome === "loss";
     if (filter === "partial") return !isClosed && hasBooking;
     if (filter === "options") return /option|fo|f&o/.test(getTradeSegment(trade));
-    if (filter === "commodities") return /commodity|mcx/.test(getTradeSegment(trade));
+    if (filter === "commodities") return /commodit|mcx/.test(getTradeSegment(trade));
     return true;
   });
 
@@ -844,7 +844,7 @@ function renderMemberDashboard(panel, trades, bookings = []) {
 
   const commoditiesPnl = Number.isFinite(Number(segmentPnl.Commodities))
     ? Number(segmentPnl.Commodities)
-    : trades.filter(trade => /commodity|mcx/.test(getTradeSegment(trade)))
+    : trades.filter(trade => /commodit|mcx/.test(getTradeSegment(trade)))
         .reduce((sum, trade) => sum + getTradePnl(trade), 0);
 
   const winRate = closed.length
