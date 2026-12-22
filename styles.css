@@ -1316,3 +1316,48 @@ table th,
 .admin-feedback-item .feedback-admin-actions{display:flex;gap:8px;flex-wrap:wrap}
 .admin-feedback-item input[type=checkbox]{width:18px;height:18px;accent-color:#d6ad60}
 @media(max-width:480px){.feedback-widget{right:12px;bottom:14px}.feedback-fab{padding:11px 14px}.feedback-panel{right:-2px}}
+
+
+/* Mobile floating actions: stack Feedback above compact WhatsApp support. */
+@media (max-width: 850px) {
+  .floating-support {
+    right: 12px !important;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 7px !important;
+    padding: 6px 10px 6px 7px !important;
+    max-width: 178px;
+    min-height: 0;
+  }
+  .floating-support .support-icon {
+    width: 30px !important;
+    height: 30px !important;
+    flex: 0 0 30px;
+    font-size: 19px !important;
+  }
+  .floating-support .support-label {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start;
+    gap: 2px !important;
+    max-width: 112px;
+    white-space: normal !important;
+    font-size: 9px !important;
+    line-height: 1.15 !important;
+  }
+  .floating-support .support-label strong {
+    display: block !important;
+    font-size: 11px !important;
+    line-height: 1.15 !important;
+    white-space: normal !important;
+  }
+  .feedback-widget {
+    right: 12px !important;
+    bottom: calc(62px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 1201 !important;
+  }
+  .feedback-fab {
+    gap: 6px !important;
+    padding: 9px 12px !important;
+    font-size: 12px;
+  }
+}
