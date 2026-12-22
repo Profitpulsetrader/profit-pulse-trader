@@ -855,8 +855,9 @@ function renderMemberDashboard(panel, trades, bookings = []) {
       ? /option|fo|f&o/.test(getTradeSegment(trade))
       : /commodit|mcx/.test(getTradeSegment(trade)));
     const segmentWins = segmentClosed.filter(trade => {
-      const outcome = String(trade.outcome || "").toLowerCase();
-      return outcome === "win" || (!outcome && getTradePnl(trade) > 0);
+      const pnl = Number(trade.pnl);
+      if (Number.isFinite(pnl) && pnl !== 0) return pnl > 0;
+      return String(trade.outcome || "").toLowerCase() === "win";
     });
     return segmentClosed.length
       ? (segmentWins.length / segmentClosed.length * 100).toFixed(1) + "% (" + segmentWins.length + "/" + segmentClosed.length + ")"
