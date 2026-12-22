@@ -587,17 +587,20 @@ function renderPremiumTradeJournal(panel, trades, bookings = [], filter = "all")
   }
 
   const allowedSegments = (() => {
+    let stored = [];
     try {
-      const stored = JSON.parse(panel.dataset.allowedSegments || "[]");
-      if (Array.isArray(stored) && stored.length) return stored;
+      const value = JSON.parse(panel.dataset.allowedSegments || "[]");
+      if (Array.isArray(value)) stored = value;
     } catch (_) {}
-    // Fallback for older access responses: derive the UI tabs from the
-    // verified membership plan, never from the trade rows themselves.
+    // The active membership plan is the source of truth for the UI tabs.
+    // Merge it with server-provided segments so older/stale access payloads
+    // cannot hide Commodities from a valid combo member.
     const plan = String(panel.dataset.membershipPlan || "").trim().toLowerCase();
-    if (/combo|both|all segments/.test(plan)) return ["Options", "Commodities"];
-    if (/commodit/.test(plan)) return ["Commodities"];
-    if (/option/.test(plan)) return ["Options"];
-    return [];
+    const planSegments = /combo|both|all segments/.test(plan)
+      ? ["Options", "Commodities"]
+      : /commodit/.test(plan) ? ["Commodities"]
+      : /option/.test(plan) ? ["Options"] : [];
+    return [...new Set([...stored, ...planSegments])];
   })();
   const hasOptions = allowedSegments.some(segment => /option|fo|f&o/i.test(segment));
   const hasCommodities = allowedSegments.some(segment => /commodity|mcx/i.test(segment));
