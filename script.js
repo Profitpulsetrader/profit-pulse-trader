@@ -1764,6 +1764,15 @@ async function adminLoadTrades(segmentFilter = "all") {
     const label=[t.instrument, t.strike_price, t.option_type].filter(Boolean).join(" ");
     [t.trade_date, label, t.entry_price, t.stop_loss, t.lots, t.quantity, formatINR(t.pnl), t.status].forEach(v=>adminCell(tr,v));
     const actions=document.createElement("td");
+    actions.className="trade-actions-cell";
+    const actionMenu=document.createElement("details");
+    actionMenu.className="trade-actions-menu";
+    const actionTrigger=document.createElement("summary");
+    actionTrigger.textContent="Manage";
+    actionTrigger.setAttribute("aria-label", "Manage trade actions");
+    const actionList=document.createElement("div");
+    actionList.className="trade-actions-list";
+    actionMenu.append(actionTrigger,actionList);
     const edit=document.createElement("button"); edit.type="button"; edit.className="outline"; edit.textContent="Edit";
     edit.addEventListener("click", async()=>{
       const ask = (label, value) => prompt(label, value == null ? "" : String(value));
@@ -1842,9 +1851,10 @@ async function adminLoadTrades(segmentFilter = "all") {
       cost.addEventListener("click",()=>runTradeAction("cost_book",null,"Cost Book"));
       const sl=document.createElement("button"); sl.type="button"; sl.className="outline"; sl.textContent="SL Hit"; sl.style.marginLeft="6px";
       sl.addEventListener("click",()=>runTradeAction("stop_loss_hit",null,"SL Hit"));
-      actions.append(t1,t2,t3,ctc,cost,sl);
+      actionList.append(t1,t2,t3,ctc,cost,sl);
     }
-    actions.append(edit,book,history,del);tr.appendChild(actions);tbody.appendChild(tr);
+    actionList.append(edit,book,history,del);
+    actions.appendChild(actionMenu);tr.appendChild(actions);tbody.appendChild(tr);
   });
   if (!tradeRows.length) { const tr=document.createElement("tr"); const cell=document.createElement("td"); cell.colSpan=10; cell.className="empty"; cell.textContent=segmentFilter === "all" ? "No trades found." : "No " + segmentFilter + " trades found."; tr.appendChild(cell); tbody.appendChild(tr); }
   table.appendChild(tbody); tableWrap.appendChild(table); area.appendChild(tableWrap);
