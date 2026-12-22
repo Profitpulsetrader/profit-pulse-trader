@@ -238,7 +238,7 @@
     <div class="feedback-panel-head"><div><p class="eyebrow">YOUR EXPERIENCE MATTERS</p><h3 id="feedbackTitle">Share feedback</h3></div><button type="button" class="feedback-close" id="feedbackClose" aria-label="Close feedback">×</button></div>
     <form id="publicFeedbackForm">
       <label>Your name <span aria-hidden="true">*</span><input name="name" required maxlength="100" autocomplete="name" placeholder="Enter your name"></label>
-      <label>Feedback <span class="muted">(optional)</span><textarea name="feedback" maxlength="2000" rows="4" placeholder="Share a suggestion, issue or experience…"></textarea></label>
+      <label>Feedback <span aria-hidden="true">*</span><textarea name="feedback" required maxlength="2000" rows="4" placeholder="Share a suggestion, issue or experience…"></textarea></label>
       <label>Email <span class="muted">(optional)</span><input name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com"></label>
       <label>WhatsApp number <span class="muted">(optional)</span><input name="whatsapp" type="tel" maxlength="20" inputmode="tel" placeholder="Your number"></label>
       <button class="btn" type="submit" id="feedbackSubmit">Submit feedback</button>
