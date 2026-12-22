@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="dns-prefetch" href="//profit-pulse-trader-backend.onrender.com">
 <title>Profit Pulse Trader | Trading Dashboard</title>
-<link rel="stylesheet" href="styles.css?v=20">
+<link rel="stylesheet" href="styles.css?v=21">
 </head>
 <body>
 
@@ -227,6 +227,26 @@
 
 </main>
 
+
+<section class="feedback-public-section" id="publicFeedback" aria-label="Member reviews" hidden>
+  <div class="section-title"><div><p class="eyebrow">COMMUNITY FEEDBACK</p><h2>What users say</h2><p class="muted">Reviews selected and approved by Profit Pulse Trader.</p></div></div>
+  <div id="publicFeedbackList" class="public-feedback-list"></div>
+</section>
+<div class="feedback-widget" id="feedbackWidget">
+  <button class="feedback-fab" id="feedbackOpen" type="button" aria-expanded="false" aria-controls="feedbackPanel">✎ <span>Feedback</span></button>
+  <section class="feedback-panel" id="feedbackPanel" hidden aria-labelledby="feedbackTitle">
+    <div class="feedback-panel-head"><div><p class="eyebrow">YOUR EXPERIENCE MATTERS</p><h3 id="feedbackTitle">Share feedback</h3></div><button type="button" class="feedback-close" id="feedbackClose" aria-label="Close feedback">×</button></div>
+    <form id="publicFeedbackForm">
+      <label>Your name <span aria-hidden="true">*</span><input name="name" required maxlength="100" autocomplete="name" placeholder="Enter your name"></label>
+      <label>Feedback <span class="muted">(optional)</span><textarea name="feedback" maxlength="2000" rows="4" placeholder="Share a suggestion, issue or experience…"></textarea></label>
+      <label>Email <span class="muted">(optional)</span><input name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com"></label>
+      <label>WhatsApp number <span class="muted">(optional)</span><input name="whatsapp" type="tel" maxlength="20" inputmode="tel" placeholder="Your number"></label>
+      <button class="btn" type="submit" id="feedbackSubmit">Submit feedback</button>
+      <p class="fine" id="feedbackMessage" role="status" aria-live="polite">Your contact details are kept private and are never shown publicly.</p>
+    </form>
+  </section>
+</div>
+
 <a class="floating-support" href="https://wa.me/919695823784" target="_blank" rel="noopener noreferrer" aria-label="Chat with Profit Pulse Trader support on WhatsApp">
   <span class="support-icon" aria-hidden="true">✆</span><span class="support-label">Need Help? <strong>WhatsApp Support</strong></span>
 </a>
@@ -371,6 +391,18 @@
     <h3>Performance Reports</h3>
     <p class="muted">Review weekly and monthly trading performance.</p>
     <div id="adminReportsArea"></div>
+  </div>
+
+
+  <div class="card" id="adminFeedbackCard">
+    <h3>Public Feedback & Reviews</h3>
+    <p class="muted">Review feedback submitted by visitors. Only feedback you approve and mark public will appear on the website.</p>
+    <div class="dashboard-actions">
+      <button class="outline" type="button" data-feedback-filter="pending">Pending</button>
+      <button class="outline" type="button" data-feedback-filter="approved">Approved</button>
+      <button class="outline" type="button" data-feedback-filter="rejected">Rejected</button>
+    </div>
+    <div id="adminFeedbackArea"><p class="fine">Select a status to load feedback.</p></div>
   </div>
 
   <div class="card">
@@ -522,7 +554,7 @@
 </div>
 
 <!-- MAIN WEBSITE SCRIPT -->
-<script src="script.js?v=45"></script>
+<script src="script.js?v=46"></script>
 
 <!-- PASSWORD RECOVERY SCRIPT -->
 <script>
