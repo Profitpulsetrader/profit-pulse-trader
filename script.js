@@ -597,7 +597,9 @@ function renderPremiumTradeJournal(panel, trades, bookings = [], filter = "all")
   const hasCommodities = allowedSegments.some(segment => /commodity|mcx/i.test(segment));
   const tabs = [{ label: "All Trades", filter: "all" }];
   if (hasOptions) tabs.push({ label: "Options", filter: "options" });
-  if (hasCommodities) tabs.push({ label: "Commodities", filter: "commodities" });
+  // Keep both segment tabs visible even when a segment currently has zero trades.
+  // The backend still enforces allowed_segments; this does not grant trade access.
+  tabs.push({ label: "Commodities", filter: "commodities" });
 
   if (!document.getElementById("memberSegmentTabStyles")) {
     const style = document.createElement("style");
@@ -672,7 +674,9 @@ function renderPremiumTradeJournal(panel, trades, bookings = [], filter = "all")
     const cell = document.createElement("td");
     cell.colSpan = 18;
     cell.className = "empty";
-    cell.textContent = "No trades match this filter.";
+    cell.textContent = filter === "commodities" && !hasCommodities
+      ? "Commodities trade details are not included in your current membership plan."
+      : "No trades match this filter.";
     row.appendChild(cell);
     body.appendChild(row);
     return;
@@ -1241,10 +1245,6 @@ async function memberLogin(existingSession = null, silent = false) {
   Weekly and monthly P&L are calculated from actual booking dates.
 </p>
 
-      <p class="muted" id="memberAutoRefreshStatus" aria-live="polite" style="margin-top:12px;">
-        Auto-refresh: ON · Every 10 seconds
-      </p>
-
       <div id="premiumJournal" style="margin-top:32px;">
         <div class="panel-head">
           <div>
@@ -1252,6 +1252,9 @@ async function memberLogin(existingSession = null, silent = false) {
             <h3>Premium Trade Journal</h3>
             <p class="muted" id="premiumTradeCount">
               Loading trades...
+            </p>
+            <p class="muted" id="memberAutoRefreshStatus" aria-live="polite" style="margin-top:8px;">
+              Auto-refresh: ON · Every 10 seconds
             </p>
           </div>
         </div>
