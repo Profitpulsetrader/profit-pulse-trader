@@ -556,6 +556,169 @@
 <!-- MAIN WEBSITE SCRIPT -->
 <script src="script.js?v=46"></script>
 
+
+<!-- PUBLIC FEEDBACK + ADMIN MODERATION -->
+<script>
+(() => {
+  const API = "https://profit-pulse-trader-backend.onrender.com";
+  const $ = id => document.getElementById(id);
+  const panel = $("feedbackPanel");
+  const form = $("publicFeedbackForm");
+
+  $("feedbackOpen")?.addEventListener("click", () => {
+    panel.hidden = !panel.hidden;
+    $("feedbackOpen").setAttribute("aria-expanded", String(!panel.hidden));
+    if (!panel.hidden) form?.querySelector('[name="name"]')?.focus();
+  });
+  $("feedbackClose")?.addEventListener("click", () => {
+    panel.hidden = true;
+    $("feedbackOpen")?.setAttribute("aria-expanded", "false");
+  });
+
+  form?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = $("feedbackSubmit");
+    const message = $("feedbackMessage");
+    const values = Object.fromEntries(new FormData(form).entries());
+    button.disabled = true;
+    button.textContent = "Submitting…";
+    message.textContent = "Sending your feedback securely…";
+    try {
+      const response = await fetch(API + "/feedback", {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(values)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || "Feedback submission failed.");
+      form.reset();
+      message.textContent = result.message || "Thank you. Your feedback has been received.";
+    } catch (error) {
+      message.textContent = error.message || "Unable to submit feedback. Please try again.";
+    } finally {
+      button.disabled = false;
+      button.textContent = "Submit feedback";
+    }
+  });
+
+  const publicSection = $("publicFeedback");
+  const publicList = $("publicFeedbackList");
+  fetch(API + "/feedback/public").then(r => r.ok ? r.json() : Promise.reject())
+    .then(result => {
+      const reviews = result.reviews || [];
+      if (!reviews.length) return;
+      publicSection.hidden = false;
+      publicList.replaceChildren();
+      reviews.forEach(review => {
+        const card = document.createElement("article");
+        card.className = "public-feedback-card";
+        const quote = document.createElement("blockquote");
+        quote.textContent = "“" + review.feedback + "”";
+        const name = document.createElement("strong");
+        name.textContent = review.display_name || "Verified visitor";
+        card.append(quote, name);
+        publicList.appendChild(card);
+      });
+    }).catch(() => {});
+
+  async function adminFeedbackRequest(path, options = {}) {
+    const client = await loadSupabase();
+    const {data} = await client.auth.getSession();
+    const token = data?.session?.access_token;
+    if (!token) throw new Error("Admin session expired. Please sign in again.");
+    const response = await fetch(API + path, {
+      ...options,
+      headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...(options.headers||{})}
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.message || "Feedback request failed.");
+    return result;
+  }
+
+  async function loadAdminFeedback(status = "pending") {
+    const area = $("adminFeedbackArea");
+    if (!area) return;
+    area.textContent = "Loading " + status + " feedback…";
+    try {
+      const result = await adminFeedbackRequest("/admin/feedback?status="+encodeURIComponent(status));
+      area.replaceChildren();
+      const rows = result.feedback || [];
+      const count = document.createElement("p");
+      count.className = "muted";
+      count.textContent = rows.length + " " + status + " submission(s)";
+      area.appendChild(count);
+      if (!rows.length) {
+        const empty = document.createElement("p");
+        empty.className = "fine";
+        empty.textContent = "No " + status + " feedback.";
+        area.appendChild(empty);
+      }
+      rows.forEach(item => {
+        const card = document.createElement("article");
+        card.className = "admin-feedback-item";
+        const heading = document.createElement("strong");
+        heading.textContent = item.name + " · " + new Date(item.created_at).toLocaleString("en-IN");
+        const content = document.createElement("p");
+        content.textContent = item.feedback || "(No written feedback; contact details supplied.)";
+        const contact = document.createElement("p");
+        contact.className = "muted";
+        contact.textContent = [item.email, item.whatsapp].filter(Boolean).join(" · ") || "No contact details supplied";
+        card.append(heading, content, contact);
+
+        const publicLabel = document.createElement("label");
+        const publicToggle = document.createElement("input");
+        publicToggle.type = "checkbox";
+        publicToggle.checked = Boolean(item.is_public);
+        publicToggle.addEventListener("change", async () => {
+          publicToggle.disabled = true;
+          try {
+            await adminFeedbackRequest("/admin/feedback/"+encodeURIComponent(item.id), {
+              method:"PATCH", body:JSON.stringify({is_public:publicToggle.checked})
+            });
+            await loadAdminFeedback(status);
+          } catch(error) {
+            publicToggle.checked = !publicToggle.checked;
+            alert(error.message);
+            publicToggle.disabled = false;
+          }
+        });
+        publicLabel.append(publicToggle, document.createTextNode(" Make this feedback public"));
+        card.appendChild(publicLabel);
+
+        const actions = document.createElement("div");
+        actions.className = "feedback-admin-actions";
+        [["approved","Approve"],["rejected","Reject"],["pending","Mark pending"]].forEach(([next,label]) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "outline";
+          button.textContent = label;
+          button.addEventListener("click", async () => {
+            button.disabled = true;
+            try {
+              await adminFeedbackRequest("/admin/feedback/"+encodeURIComponent(item.id), {
+                method:"PATCH", body:JSON.stringify({status:next})
+              });
+              await loadAdminFeedback(status);
+            } catch(error) {
+              alert(error.message);
+              button.disabled = false;
+            }
+          });
+          actions.appendChild(button);
+        });
+        card.appendChild(actions);
+        area.appendChild(card);
+      });
+    } catch(error) {
+      area.textContent = "Unable to load feedback: " + error.message;
+    }
+  }
+
+  document.querySelectorAll("[data-feedback-filter]").forEach(button => {
+    button.addEventListener("click", () => loadAdminFeedback(button.dataset.feedbackFilter));
+  });
+})();
+</script>
+
 <!-- PASSWORD RECOVERY SCRIPT -->
 <script>
 (() => {
