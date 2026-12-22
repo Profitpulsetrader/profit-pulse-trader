@@ -1284,3 +1284,11 @@ table th,
     -webkit-overflow-scrolling:touch;overscroll-behavior:contain
   }
 }
+
+
+/* Member trade journal: keep the wide data table usable on phones. */
+#memberAccount #premiumJournal .table-wrap{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-inline:contain;}
+#memberAccount #premiumJournal table{min-width:1120px;width:max-content;}
+#memberAccount #premiumJournal th,#memberAccount #premiumJournal td{white-space:nowrap;}
+#memberAccount #premiumJournal td:nth-child(3){white-space:normal;min-width:145px;max-width:190px;}
+@media(max-width:700px){#memberAccount #premiumJournal .table-wrap{border-radius:10px;scrollbar-width:thin;}#memberAccount #premiumJournal table{min-width:1080px;}#memberAccount #premiumJournal th,#memberAccount #premiumJournal td{padding:12px 10px;font-size:12px;}}
