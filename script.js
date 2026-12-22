@@ -854,10 +854,13 @@ function renderMemberDashboard(panel, trades, bookings = []) {
     const segmentClosed = closed.filter(trade => /option|fo|f&o/.test(segment)
       ? /option|fo|f&o/.test(getTradeSegment(trade))
       : /commodit|mcx/.test(getTradeSegment(trade)));
-    const segmentWins = segmentClosed.filter(trade => String(trade.outcome || "").toLowerCase() === "win");
+    const segmentWins = segmentClosed.filter(trade => {
+      const outcome = String(trade.outcome || "").toLowerCase();
+      return outcome === "win" || (!outcome && getTradePnl(trade) > 0);
+    });
     return segmentClosed.length
-      ? (segmentWins.length / segmentClosed.length * 100).toFixed(1) + "%"
-      : "—";
+      ? (segmentWins.length / segmentClosed.length * 100).toFixed(1) + "% (" + segmentWins.length + "/" + segmentClosed.length + ")"
+      : "— (0 trades)";
   };
   const optionsWinRate = segmentWinRate("options");
   const commoditiesWinRate = segmentWinRate("commodities");
@@ -894,7 +897,6 @@ function renderMemberDashboard(panel, trades, bookings = []) {
   const metrics = [
     ["Overall Net P&L", formatINR(totalPnl), "all"],
     ["Closed Trades", closed.length, "closed"],
-    ["Overall Win Rate", winRate, "closed"],
     ["Options Win Rate", optionsWinRate, "options"],
     ["Commodities Win Rate", commoditiesWinRate, "commodities"],
     ["Active Calls", active.length, "active"],
