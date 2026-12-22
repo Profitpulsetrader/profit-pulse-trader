@@ -868,12 +868,18 @@ function renderMemberDashboard(panel, trades, bookings = []) {
       : /commodit|mcx/.test(getTradeSegment(trade)));
     const segmentWins = segmentClosed.filter(trade => {
       const pnl = Number(trade.pnl);
-      if (Number.isFinite(pnl) && pnl !== 0) return pnl > 0;
-      return String(trade.outcome || "").toLowerCase() === "win";
+      return Number.isFinite(pnl) && pnl > 0 ||
+        (!Number.isFinite(pnl) || pnl === 0) && String(trade.outcome || "").toLowerCase() === "win";
     });
-    return segmentClosed.length
-      ? (segmentWins.length / segmentClosed.length * 100).toFixed(1) + "% (" + segmentWins.length + "/" + segmentClosed.length + ")"
-      : "— (0 trades)";
+    const segmentLosses = segmentClosed.filter(trade => {
+      const pnl = Number(trade.pnl);
+      return Number.isFinite(pnl) && pnl < 0 ||
+        (!Number.isFinite(pnl) || pnl === 0) && String(trade.outcome || "").toLowerCase() === "loss";
+    });
+    const decisive = segmentWins.length + segmentLosses.length;
+    return decisive
+      ? (segmentWins.length / decisive * 100).toFixed(1) + "% (" + segmentWins.length + "/" + decisive + ")"
+      : "— (0 decided trades)";
   };
   const optionsWinRate = segmentWinRate("options");
   const commoditiesWinRate = segmentWinRate("commodities");
