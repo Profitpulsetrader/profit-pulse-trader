@@ -1272,4 +1272,14 @@ table th,
 #adminDashboard .trade-actions-menu[open]>summary::after{transform:rotate(180deg)}
 #adminDashboard .trade-actions-list{position:absolute;right:0;top:calc(100% + 7px);z-index:30;display:grid;grid-template-columns:1fr;gap:6px;min-width:148px;max-height:min(65vh,420px);overflow-y:auto;padding:9px;border:1px solid rgba(85,201,173,.3);border-radius:13px;background:#102035;box-shadow:0 14px 34px rgba(0,0,0,.42)}
 #adminDashboard .trade-actions-list button{width:100%;min-height:38px;margin:0!important;padding:8px 11px;white-space:nowrap;text-align:center}
-@media(max-width:700px){#adminDashboard .trade-actions-menu[open] .trade-actions-list{position:fixed;right:16px;top:auto;bottom:76px;max-height:60vh;min-width:190px}}
+/* Keep the action menu anchored to its trade row on every screen size.
+   Scroll gestures inside the menu stay inside the menu instead of moving the page. */
+#adminDashboard .trade-actions-list{overscroll-behavior:contain;touch-action:pan-y;scrollbar-gutter:stable;max-height:min(62vh,390px)}
+@media(max-width:700px){
+  #adminDashboard .trade-actions-menu{position:relative}
+  #adminDashboard .trade-actions-menu[open] .trade-actions-list{
+    position:absolute;right:0;left:auto;top:calc(100% + 7px);bottom:auto;
+    min-width:190px;max-height:min(58vh,360px);overflow-y:auto;
+    -webkit-overflow-scrolling:touch;overscroll-behavior:contain
+  }
+}
