@@ -1527,7 +1527,7 @@ table th,
   .mobile-membership-cta strong {font-size:12px;color:#f1d28b;line-height:1.25}
   .mobile-membership-cta small {font-size:10px;color:#9eacbe;line-height:1.25}
   .mobile-membership-cta .btn {padding:10px 13px;white-space:nowrap;font-size:11px}
-  body.has-mobile-membership-cta .feedback-widget {bottom:calc(82px + env(safe-area-inset-bottom))!important}
+  body.has-mobile-membership-cta .feedback-widget {bottom:calc(145px + env(safe-area-inset-bottom))!important}
   body.has-mobile-membership-cta .floating-support {bottom:calc(82px + env(safe-area-inset-bottom))!important}
   body:has(.modal.show) .mobile-membership-cta {opacity:0;visibility:hidden;pointer-events:none}
 }
