@@ -2646,6 +2646,34 @@ async function adminLoadPaymentApplications(status = "pending") {
 
 // PAGE INITIALIZATION
 document.addEventListener("DOMContentLoaded", async () => {
+  // Small UI enhancements; these do not alter authentication, payment or membership rules.
+  const mobileCta = document.getElementById("mobileMembershipCta");
+  const heroSection = document.querySelector(".hero");
+  if (mobileCta && heroSection && "IntersectionObserver" in window) {
+    const heroObserver = new IntersectionObserver(([entry]) => {
+      const show = !entry.isIntersecting;
+      mobileCta.classList.toggle("is-visible", show);
+      document.body.classList.toggle("has-mobile-membership-cta", show);
+    }, { threshold: 0.08 });
+    heroObserver.observe(heroSection);
+  }
+  const memberTabs = document.querySelector(".member-auth-tabs");
+  if (memberTabs) memberTabs.dataset.active =
+    document.getElementById("memberSignupTab")?.classList.contains("active") ? "signup" : "login";
+  document.getElementById("memberLoginTab")?.addEventListener("click", () => {
+    if (memberTabs) memberTabs.dataset.active = "login";
+  });
+  document.getElementById("memberSignupTab")?.addEventListener("click", () => {
+    if (memberTabs) memberTabs.dataset.active = "signup";
+  });
+  // Show a check treatment only after a non-empty field passes native validation.
+  document.addEventListener("input", event => {
+    const field = event.target;
+    if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return;
+    if (!field.closest("#memberSignupForm, #publicFeedbackForm")) return;
+    field.classList.toggle("is-valid", Boolean(field.value.trim()) && field.checkValidity());
+  });
+
   const loginModal = $("#loginModal");
   const memberModal = $("#memberModal");
   // REMEMBER MEMBER EMAIL
