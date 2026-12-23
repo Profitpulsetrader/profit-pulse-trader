@@ -1751,13 +1751,19 @@ async function adminLoadTrades(segmentFilter = "all") {
     return Number.isFinite(d.getTime()) && d.getFullYear() === now.getFullYear() &&
       d.getMonth() === now.getMonth();
   };
-  const sumBookingPnl = predicate => bookingRows.reduce((sum, booking) => {
+  const segmentBookingPnl = (segment, periodCheck) => bookingRows.reduce((sum, booking) => {
+    const trade = allTradeRows.find(item => String(item.id) === String(booking.trade_id));
+    const key = String(trade?.segment || "").toLowerCase();
+    const matches = segment === "options" ? key === "options"
+      : ["commodities", "commodity", "mcx"].includes(key);
     const pnl = Number(booking.pnl);
-    return predicate(booking) && Number.isFinite(pnl) ? sum + pnl : sum;
+    return matches && periodCheck(booking) && Number.isFinite(pnl) ? sum + pnl : sum;
   }, 0);
-  setText("adminTotalTrades", tradeRows.length);
-  setText("adminTodayPnL", formatINR(sumBookingPnl(b => sameLocalDay(b.created_at))));
-  setText("adminMonthlyPnL", formatINR(sumBookingPnl(b => sameLocalMonth(b.created_at))));
+  setText("adminTotalTrades", allTradeRows.length);
+  setText("adminOptionsTodayPnL", formatINR(segmentBookingPnl("options", b => sameLocalDay(b.created_at))));
+  setText("adminCommoditiesTodayPnL", formatINR(segmentBookingPnl("commodities", b => sameLocalDay(b.created_at))));
+  setText("adminOptionsMonthlyPnL", formatINR(segmentBookingPnl("options", b => sameLocalMonth(b.created_at))));
+  setText("adminCommoditiesMonthlyPnL", formatINR(segmentBookingPnl("commodities", b => sameLocalMonth(b.created_at))));
   const journalArea = document.getElementById("adminJournalArea");
   if (journalArea) {
     journalArea.replaceChildren();
