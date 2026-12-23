@@ -1,0 +1,14 @@
+{
+  "id": "./",
+  "name": "Profit Pulse Trader",
+  "short_name": "Profit Pulse",
+  "description": "Profit Pulse Trader member dashboard and trading notifications.",
+  "start_url": "./#live",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#071629",
+  "theme_color": "#071629",
+  "icons": [
+    { "src": "./pp-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
