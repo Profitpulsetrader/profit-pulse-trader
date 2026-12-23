@@ -1197,6 +1197,51 @@ async function memberSignUp(event) {
 
 // MEMBER LOGIN
 
+async function enableProfitPulsePush(accessToken, button) {
+  const base = "https://profit-pulse-trader-backend.onrender.com";
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    throw new Error("This browser does not support mobile push notifications. Try Chrome on Android.");
+  }
+  if (!window.isSecureContext) throw new Error("Mobile notifications require the secure HTTPS website.");
+  button.disabled = true;
+  const original = button.textContent;
+  button.textContent = "Enabling…";
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") throw new Error("Notification permission was not allowed. Enable it in browser site settings.");
+    const keyResponse = await fetch(base + "/push/public-key");
+    const keyData = await keyResponse.json().catch(() => ({}));
+    if (!keyResponse.ok || !keyData.publicKey) throw new Error(keyData.message || "Push service is not configured yet.");
+    const registration = await navigator.serviceWorker.register("/profit-pulse-trader/sw.js", { scope: "/profit-pulse-trader/" });
+    await navigator.serviceWorker.ready;
+    const decodeKey = value => {
+      const padding = "=".repeat((4 - value.length % 4) % 4);
+      const raw = atob((value + padding).replace(/-/g, "+").replace(/_/g, "/"));
+      return Uint8Array.from(raw, char => char.charCodeAt(0));
+    };
+    let subscription = await registration.pushManager.getSubscription();
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: decodeKey(keyData.publicKey)
+      });
+    }
+    const response = await fetch(base + "/push/subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + accessToken },
+      body: JSON.stringify({ subscription: subscription.toJSON() })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.message || "Unable to save this device.");
+    button.textContent = "Mobile Notifications Enabled ✓";
+    button.classList.add("push-enabled");
+    return true;
+  } finally {
+    button.disabled = false;
+    if (!button.classList.contains("push-enabled")) button.textContent = original;
+  }
+}
+
 async function mountNotificationCentre(host, accessToken, audience = "member") {
   if (!host || host.querySelector("[data-notification-centre]")) return;
   const base = "https://profit-pulse-trader-backend.onrender.com";
@@ -1204,7 +1249,7 @@ async function mountNotificationCentre(host, accessToken, audience = "member") {
   section.dataset.notificationCentre = "true";
   section.className = "member-payment-history";
   section.style.cssText = "margin:16px 0;padding:16px;border:1px solid var(--border-color,#333);border-radius:12px;";
-  section.innerHTML = '<div class="panel-head"><div><p class="eyebrow">UPDATES</p><h3>Notifications <span data-notification-count class="pill">0</span></h3></div><button type="button" class="btn" data-notification-refresh>Refresh</button></div><div data-notification-list><p class="muted">Loading notifications…</p></div>';
+  section.innerHTML = '<div class="panel-head"><div><p class="eyebrow">UPDATES</p><h3>Notifications <span data-notification-count class="pill">0</span></h3></div><div class="notification-actions"><button type="button" class="btn push-enable-btn" data-enable-mobile-push>Enable Mobile Notifications</button><button type="button" class="btn" data-notification-refresh>Refresh</button></div></div><p class="muted push-help">Allow once to receive trade alerts on this device, even when the website is closed.</p><div data-notification-list><p class="muted">Loading notifications…</p></div>';
   host.prepend(section);
   const endpoint = audience === "admin" ? "/admin/notifications" : "/member/notifications";
   const readEndpoint = audience === "admin" ? "/admin/notifications/read" : "/member/notifications/read";
@@ -1236,6 +1281,19 @@ async function mountNotificationCentre(host, accessToken, audience = "member") {
     } catch (error) { list.textContent = error.message || "Notifications unavailable."; }
   }
   section.querySelector("[data-notification-refresh]").addEventListener("click", load);
+  const pushButton = section.querySelector("[data-enable-mobile-push]");
+  pushButton.addEventListener("click", async () => {
+    try { await enableProfitPulsePush(accessToken, pushButton); }
+    catch (error) { alert(error.message || "Unable to enable mobile notifications."); }
+  });
+  if ("Notification" in window && Notification.permission === "granted" && "serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistration("/profit-pulse-trader/").then(async registration => {
+      if (registration && await registration.pushManager.getSubscription()) {
+        pushButton.textContent = "Mobile Notifications Enabled ✓";
+        pushButton.classList.add("push-enabled");
+      }
+    }).catch(() => {});
+  }
   await load();
   const timer = window.setInterval(() => { if (section.isConnected && !document.hidden) load(); else if (!section.isConnected) window.clearInterval(timer); }, 60000);
 }
