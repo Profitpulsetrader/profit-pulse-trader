@@ -934,20 +934,54 @@ function renderMemberDashboard(panel, trades, bookings = []) {
     document.head.appendChild(style);
   }
 
+  const segmentClosedCount = segment => closed.filter(trade =>
+    /option|fo|f&o/.test(segment)
+      ? /option|fo|f&o/.test(getTradeSegment(trade))
+      : /commodit|mcx/.test(getTradeSegment(trade))
+  ).length;
+  const optionsClosed = segmentClosedCount("options");
+  const commoditiesClosed = segmentClosedCount("commodities");
+  const segmentBookingPnl = (segment, predicate) => bookings.reduce((sum, booking) => {
+    const trade = trades.find(item => String(item.id) === String(booking.trade_id));
+    if (!trade) return sum;
+    const tradeSegment = getTradeSegment(trade);
+    const matches = /option|fo|f&o/.test(segment)
+      ? /option|fo|f&o/.test(tradeSegment)
+      : /commodit|mcx/.test(tradeSegment);
+    const pnl = Number(booking.pnl);
+    return matches && predicate(booking) && Number.isFinite(pnl) ? sum + pnl : sum;
+  }, 0);
+  const optionsWeeklyPnl = segmentBookingPnl("options", booking => {
+    const date = new Date(booking.created_at);
+    return Number.isFinite(date.getTime()) && date >= monday && date <= now;
+  });
+  const commoditiesWeeklyPnl = segmentBookingPnl("commodities", booking => {
+    const date = new Date(booking.created_at);
+    return Number.isFinite(date.getTime()) && date >= monday && date <= now;
+  });
+  const optionsMonthlyPnl = segmentBookingPnl("options", booking => {
+    const date = new Date(booking.created_at);
+    return Number.isFinite(date.getTime()) && date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+  });
+  const commoditiesMonthlyPnl = segmentBookingPnl("commodities", booking => {
+    const date = new Date(booking.created_at);
+    return Number.isFinite(date.getTime()) && date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+  });
+
   const metrics = [
-    ["Overall Net P&L", formatINR(totalPnl), "all"],
-    ["Closed Trades", closed.length, "closed"],
+    ["Options Closed Trades", optionsClosed, "options"],
+    ["Commodities Closed Trades", commoditiesClosed, "commodities"],
     ["Options Win Rate", optionsWinRate, "options"],
     ["Commodities Win Rate", commoditiesWinRate, "commodities"],
-    ["Options Breakeven / Cost Booked", optionsBreakeven, "options"],
-    ["Commodities Breakeven / Cost Booked", commoditiesBreakeven, "commodities"],
-    ["Active Calls", active.length, "active"],
-    ["Weekly P&L", formatINR(weeklyPnl), "all"],
-    ["Monthly P&L", formatINR(monthlyPnl), "all"],
     ["Options P&L", formatINR(optionsPnl), "options"],
     ["Commodities P&L", formatINR(commoditiesPnl), "commodities"],
-    ["Wins", wins.length, "wins"],
-    ["Losses", losses.length, "losses"],
+    ["Options Breakeven / Cost Booked", optionsBreakeven, "options"],
+    ["Commodities Breakeven / Cost Booked", commoditiesBreakeven, "commodities"],
+    ["Options Weekly P&L", formatINR(optionsWeeklyPnl), "options"],
+    ["Commodities Weekly P&L", formatINR(commoditiesWeeklyPnl), "commodities"],
+    ["Options Monthly P&L", formatINR(optionsMonthlyPnl), "options"],
+    ["Commodities Monthly P&L", formatINR(commoditiesMonthlyPnl), "commodities"],
+    ["Active Calls", active.length, "active"],
     ["Partially Booked", partialCount, "partial"]
   ];
 
