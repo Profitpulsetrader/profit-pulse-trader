@@ -1141,6 +1141,47 @@ function startMemberTradeAutoRefresh(panel, accessToken) {
   }
 }
 
+// MEMBER SIGN UP — creates an authentication account only; it never grants premium access.
+async function memberSignUp(event) {
+  event?.preventDefault();
+  const form = document.getElementById("memberSignupForm");
+  const button = document.getElementById("memberSignupBtn");
+  const message = document.getElementById("memberSignupMessage");
+  if (!form || !button) return;
+  const fullName = document.getElementById("signupFullName")?.value.trim() || "";
+  const email = document.getElementById("signupEmail")?.value.trim().toLowerCase() || "";
+  const whatsapp = document.getElementById("signupWhatsApp")?.value.trim() || "";
+  const telegram = document.getElementById("signupTelegram")?.value.trim().replace(/^@/, "") || "";
+  const password = document.getElementById("signupPassword")?.value || "";
+  const confirm = document.getElementById("signupConfirmPassword")?.value || "";
+  if (password.length < 8) { if (message) message.textContent = "Password must contain at least 8 characters."; return; }
+  if (password !== confirm) { if (message) message.textContent = "Passwords do not match."; return; }
+  if (!/^[+()\d\s-]{8,20}$/.test(whatsapp)) { if (message) message.textContent = "Enter a valid WhatsApp number."; return; }
+  button.disabled = true;
+  button.textContent = "Creating account…";
+  if (message) message.textContent = "Please wait while your account is created.";
+  try {
+    const client = await loadSupabase();
+    const { data, error } = await client.auth.signUp({
+      email, password,
+      options: { data: { full_name: fullName, whatsapp, telegram_username: telegram } }
+    });
+    if (error) throw error;
+    form.reset();
+    const loginEmail = document.getElementById("memberEmail");
+    if (loginEmail) loginEmail.value = email;
+    if (message) message.textContent = data?.session
+      ? "Account created successfully. You can now log in and choose a membership plan. Premium access starts only after payment verification and admin approval."
+      : "Account created. Check your email for the Supabase confirmation link, then return here to log in and choose a membership plan. Premium access requires payment verification and admin approval.";
+    document.getElementById("memberLoginTab")?.click();
+  } catch (error) {
+    if (message) message.textContent = error.message || "Could not create your account. Please try again.";
+  } finally {
+    button.disabled = false;
+    button.textContent = "Create Account";
+  }
+}
+
 // MEMBER LOGIN
 
 async function memberLogin(existingSession = null, silent = false) {
@@ -2662,6 +2703,22 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#closeMemberModal")?.addEventListener("click", () => {
     memberModal?.classList.remove("show");
   });
+
+  // Member Login / Sign Up tabs.
+  const setMemberAuthView = (view) => {
+    const signup = view === "signup";
+    document.getElementById("memberLoginView")?.toggleAttribute("hidden", signup);
+    document.getElementById("memberSignupView")?.toggleAttribute("hidden", !signup);
+    document.getElementById("memberLoginTab")?.classList.toggle("active", !signup);
+    document.getElementById("memberSignupTab")?.classList.toggle("active", signup);
+    document.getElementById("memberLoginTab")?.setAttribute("aria-selected", String(!signup));
+    document.getElementById("memberSignupTab")?.setAttribute("aria-selected", String(signup));
+  };
+  document.getElementById("memberLoginTab")?.addEventListener("click", () => setMemberAuthView("login"));
+  document.getElementById("memberSignupTab")?.addEventListener("click", () => setMemberAuthView("signup"));
+  document.getElementById("showMemberSignup")?.addEventListener("click", () => setMemberAuthView("signup"));
+  document.getElementById("showMemberLogin")?.addEventListener("click", () => setMemberAuthView("login"));
+  document.getElementById("memberSignupForm")?.addEventListener("submit", memberSignUp);
 
   // Member login: button click or Enter from either credential field.
   const submitMemberLogin = () => memberLogin();
