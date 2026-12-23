@@ -1376,3 +1376,45 @@ table th,
 #memberSignupForm{display:grid;gap:10px}
 #memberSignupForm label{display:grid;gap:6px}
 #memberSignupForm .btn{width:100%;margin-top:6px}
+
+
+/* Public performance segment tabs */
+.performance-segment-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+.performance-segment-tab {
+  appearance: none;
+  border: 1px solid rgba(226, 190, 105, .45);
+  border-radius: 999px;
+  padding: 9px 18px;
+  background: rgba(10, 25, 43, .72);
+  color: #dbe7f4;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+  position: relative;
+  z-index: 2;
+  transition: background .18s ease, color .18s ease, border-color .18s ease;
+}
+.performance-segment-tab:hover,
+.performance-segment-tab:focus-visible {
+  border-color: #e6c16f;
+  outline: 2px solid rgba(230, 193, 111, .25);
+  outline-offset: 2px;
+}
+.performance-segment-tab.is-active {
+  background: linear-gradient(135deg, #e7c16d, #b98a36);
+  border-color: #e7c16d;
+  color: #17283b;
+}
+.performance-filters select,
+.performance-filters input,
+.performance-reset {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+}
