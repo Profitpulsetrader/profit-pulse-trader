@@ -1685,3 +1685,28 @@ body.admin-entry-enabled header.top nav #adminOpen { display:inline-flex !import
     border-radius: 14px;
   }
 }
+
+
+/* Keep the member modal close control reachable at high browser zoom. */
+#memberModal.modal.show .member-auth-box > #closeMemberModal {
+  position: fixed !important;
+  top: max(10px, env(safe-area-inset-top)) !important;
+  right: 12px !important;
+  z-index: 20 !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 42px !important;
+  height: 42px !important;
+  padding: 0 !important;
+  border: 1px solid rgba(230,193,111,.55) !important;
+  border-radius: 50% !important;
+  background: #101d2b !important;
+  color: #fff !important;
+  font-size: 28px !important;
+  line-height: 1 !important;
+  box-shadow: 0 4px 18px rgba(0,0,0,.45) !important;
+}
+#memberModal.modal.show .member-auth-box > #closeMemberModal:focus-visible {
+  outline: 2px solid #e6c16f !important;
+  outline-offset: 3px;
+}
