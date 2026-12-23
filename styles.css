@@ -1318,6 +1318,19 @@ table th,
 @media(max-width:480px){.feedback-widget{right:12px;bottom:14px}.feedback-fab{padding:11px 14px}.feedback-panel{right:-2px}}
 
 
+/* Desktop floating actions: keep Feedback above WhatsApp support. */
+@media (min-width: 851px) {
+  .feedback-widget {
+    right: 22px !important;
+    bottom: 92px !important;
+    z-index: 1201 !important;
+  }
+  .floating-support {
+    right: 22px !important;
+    bottom: 22px !important;
+  }
+}
+
 /* Mobile floating actions: stack Feedback above compact WhatsApp support. */
 @media (max-width: 850px) {
   .floating-support {
