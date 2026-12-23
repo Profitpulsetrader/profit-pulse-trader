@@ -151,6 +151,10 @@ function preparePublicPerformanceUI() {
       <button type="button" class="performance-reset" id="weeklyFilterReset">Reset</button>
     `;
     heading.appendChild(filters);
+    const segmentTabs = document.createElement("div");
+    segmentTabs.className = "performance-segment-tabs";
+    segmentTabs.innerHTML = '<button type="button" class="performance-segment-tab is-active" data-period-segment="options" data-period-type="weekly">Options</button><button type="button" class="performance-segment-tab" data-period-segment="commodities" data-period-type="weekly">Commodities</button>';
+    heading.appendChild(segmentTabs);
 
     const tableWrap = document.createElement("div");
     tableWrap.className = "table-wrap";
@@ -194,6 +198,13 @@ function preparePublicPerformanceUI() {
     monthlyPanel.parentNode.insertBefore(panel, monthlyPanel);
   }
 
+  const monthlyPanelHead = document.getElementById("monthlyRows")?.closest(".panel")?.querySelector(".panel-head");
+  if (monthlyPanelHead && !monthlyPanelHead.querySelector('[data-period-type="monthly"]')) {
+    const tabs = document.createElement("div");
+    tabs.className = "performance-segment-tabs";
+    tabs.innerHTML = '<button type="button" class="performance-segment-tab is-active" data-period-segment="options" data-period-type="monthly">Options</button><button type="button" class="performance-segment-tab" data-period-segment="commodities" data-period-type="monthly">Commodities</button>';
+    monthlyPanelHead.appendChild(tabs);
+  }
   const monthlyTable =
     document.getElementById("monthlyRows")?.closest("table");
 
@@ -223,114 +234,87 @@ function preparePublicPerformanceUI() {
   }
 }
 
-// Keep the RPC's weekly aggregates and filter those available week buckets on the client.
-let publicWeeklyPerformanceRows = [];
+// Segment-separated public performance data and working period controls.
+let publicPeriodPerformance = {
+  options: { weekly: [], monthly: [] },
+  commodities: { weekly: [], monthly: [] }
+};
+let activePerformanceSegment = { weekly: "options", monthly: "options" };
 
-function applyWeeklyPerformanceFilters() {
+function renderActivePeriod(type) {
+  const segment = activePerformanceSegment[type];
+  const rows = publicPeriodPerformance[segment]?.[type] || [];
+  const targetId = type === "weekly" ? "weeklyRows" : "monthlyRows";
+  renderPerformanceRows(
+    targetId,
+    rows,
+    type === "weekly" ? { day: "2-digit", month: "short", year: "numeric" } : { month: "short", year: "numeric" },
+    "No " + (type === "weekly" ? "weekly" : "monthly") + " " + (segment === "options" ? "Options" : "Commodities") + " performance for this period."
+  );
+  document.querySelectorAll('[data-period-type="' + type + '"]').forEach(button => {
+    button.classList.toggle("is-active", button.dataset.periodSegment === segment);
+    button.setAttribute("aria-pressed", button.dataset.periodSegment === segment ? "true" : "false");
+  });
+}
+
+function setupSegmentPeriodPerformance(payload) {
+  publicPeriodPerformance = payload?.segments || publicPeriodPerformance;
+  document.querySelectorAll("[data-period-type][data-period-segment]").forEach(button => {
+    button.addEventListener("click", () => {
+      const type = button.dataset.periodType;
+      activePerformanceSegment[type] = button.dataset.periodSegment;
+      renderActivePeriod(type);
+    });
+  });
+
   const weekSelect = document.getElementById("weeklyPeriodFilter");
   const fromInput = document.getElementById("weeklyFromDate");
   const toInput = document.getElementById("weeklyToDate");
-  const selectedWeek = weekSelect?.value || "all";
-  const fromDate = fromInput?.value || "";
-  const toDate = toInput?.value || "";
-
-  let filtered = publicWeeklyPerformanceRows.slice();
-
-  if (selectedWeek !== "all") {
-    filtered = filtered.filter(row => row.period_start === selectedWeek);
-  } else {
-    if (fromDate) filtered = filtered.filter(row => row.period_start >= fromDate);
-    if (toDate) filtered = filtered.filter(row => row.period_start <= toDate);
-  }
-
-  renderPerformanceRows(
-    "weeklyRows",
-    filtered,
-    { day: "2-digit", month: "short", year: "numeric" },
-    "No weekly performance found for this selection."
-  );
-}
-
-function setupWeeklyPerformanceFilters(weeklyRows) {
-  publicWeeklyPerformanceRows = weeklyRows.slice().sort((a,b) =>
-    String(b.period_start).localeCompare(String(a.period_start))
-  );
-
-  const select = document.getElementById("weeklyPeriodFilter");
-  if (select) {
-    select.replaceChildren(new Option("All weeks", "all"));
-    publicWeeklyPerformanceRows.forEach(row => {
-      const date = new Date(row.period_start + "T00:00:00");
-      const end = new Date(date);
-      end.setDate(end.getDate() + 6);
-      const label = date.toLocaleDateString("en-IN", {day:"2-digit",month:"short",year:"numeric"}) +
-        " – " + end.toLocaleDateString("en-IN", {day:"2-digit",month:"short",year:"numeric"});
-      select.add(new Option(label, row.period_start));
-    });
-  }
-
-  ["weeklyPeriodFilter","weeklyFromDate","weeklyToDate"].forEach(id => {
-    const control = document.getElementById(id);
-    control?.addEventListener("change", () => {
-      if (id === "weeklyPeriodFilter" && control.value !== "all") {
-        const from = document.getElementById("weeklyFromDate");
-        const to = document.getElementById("weeklyToDate");
-        if (from) from.value = "";
-        if (to) to.value = "";
-      } else if (id !== "weeklyPeriodFilter") {
-        const week = document.getElementById("weeklyPeriodFilter");
-        if (week) week.value = "all";
-      }
-      applyWeeklyPerformanceFilters();
-    });
-  });
-
+  const applyWeekFilters = () => {
+    const segment = activePerformanceSegment.weekly;
+    const selectedWeek = weekSelect?.value || "all";
+    const fromDate = fromInput?.value || "";
+    const toDate = toInput?.value || "";
+    let rows = (publicPeriodPerformance[segment]?.weekly || []).slice();
+    if (selectedWeek !== "all") rows = rows.filter(row => row.period_start === selectedWeek);
+    else {
+      if (fromDate) rows = rows.filter(row => row.period_start >= fromDate);
+      if (toDate) rows = rows.filter(row => row.period_start <= toDate);
+    }
+    renderPerformanceRows("weeklyRows", rows, { day: "2-digit", month: "short", year: "numeric" }, "No weekly " + segment + " performance for this selection.");
+  };
+  [weekSelect, fromInput, toInput].forEach(control => control?.addEventListener("change", applyWeekFilters));
   document.getElementById("weeklyFilterReset")?.addEventListener("click", () => {
-    if (select) select.value = "all";
-    const from = document.getElementById("weeklyFromDate");
-    const to = document.getElementById("weeklyToDate");
-    if (from) from.value = "";
-    if (to) to.value = "";
-    applyWeeklyPerformanceFilters();
+    if (weekSelect) weekSelect.value = "all";
+    if (fromInput) fromInput.value = "";
+    if (toInput) toInput.value = "";
+    applyWeekFilters();
   });
 
-  applyWeeklyPerformanceFilters();
-}
-
-// Keep monthly aggregates filterable instead of leaving the public selector inert.
-let publicMonthlyPerformanceRows = [];
-
-function applyMonthlyPerformanceFilters() {
-  const select = document.getElementById("monthFilter");
-  const selectedMonth = select?.value || "all";
-  const filtered = selectedMonth === "all"
-    ? publicMonthlyPerformanceRows.slice()
-    : publicMonthlyPerformanceRows.filter(row => row.period_start === selectedMonth);
-  renderPerformanceRows(
-    "monthlyRows",
-    filtered,
-    { month: "short", year: "numeric" },
-    "No monthly performance found for this selection."
-  );
-}
-
-function setupMonthlyPerformanceFilters(monthlyRows) {
-  publicMonthlyPerformanceRows = monthlyRows.slice().sort((a,b) =>
-    String(b.period_start).localeCompare(String(a.period_start))
-  );
-  const select = document.getElementById("monthFilter");
-  if (select) {
-    select.replaceChildren(new Option("All months", "all"));
-    publicMonthlyPerformanceRows.forEach(row => {
-      const date = new Date(row.period_start + "T00:00:00");
-      select.add(new Option(
-        date.toLocaleDateString("en-IN", { month: "long", year: "numeric" }),
-        row.period_start
-      ));
+  if (weekSelect) {
+    const weeks = [...new Set(["options", "commodities"].flatMap(key => (publicPeriodPerformance[key]?.weekly || []).map(row => row.period_start)))].sort().reverse();
+    weekSelect.replaceChildren(new Option("All weeks", "all"));
+    weeks.forEach(key => {
+      const date = new Date(key + "T00:00:00");
+      const end = new Date(date); end.setDate(end.getDate() + 6);
+      weekSelect.add(new Option(date.toLocaleDateString("en-IN", {day:"2-digit",month:"short",year:"numeric"}) + " – " + end.toLocaleDateString("en-IN", {day:"2-digit",month:"short",year:"numeric"}), key));
     });
-    select.onchange = applyMonthlyPerformanceFilters;
   }
-  applyMonthlyPerformanceFilters();
+
+  const monthSelect = document.getElementById("monthFilter");
+  if (monthSelect) {
+    const months = [...new Set(["options", "commodities"].flatMap(key => (publicPeriodPerformance[key]?.monthly || []).map(row => row.period_start)))].sort().reverse();
+    monthSelect.replaceChildren(new Option("All months", "all"));
+    months.forEach(key => monthSelect.add(new Option(new Date(key + "T00:00:00").toLocaleDateString("en-IN", {month:"long",year:"numeric"}), key)));
+    monthSelect.addEventListener("change", () => {
+      const segment = activePerformanceSegment.monthly;
+      let rows = (publicPeriodPerformance[segment]?.monthly || []).slice();
+      if (monthSelect.value !== "all") rows = rows.filter(row => row.period_start === monthSelect.value);
+      renderPerformanceRows("monthlyRows", rows, {month:"short",year:"numeric"}, "No monthly " + segment + " performance for this selection.");
+    });
+  }
+  renderActivePeriod("weekly");
+  renderActivePeriod("monthly");
 }
 
 // Render weekly and monthly performance
@@ -479,13 +463,10 @@ async function loadPublicPerformance(client) {
     setText(id, formatINR(allTime.realized_pnl))
   );
 
-  setupWeeklyPerformanceFilters(
-    rows.filter(row => row.period_type === "weekly")
-  );
-
-  setupMonthlyPerformanceFilters(
-    rows.filter(row => row.period_type === "monthly")
-  );
+  const periodResponse = await fetch("https://profit-pulse-trader-backend.onrender.com/public/period-performance");
+  if (!periodResponse.ok) throw new Error("Segment period performance unavailable");
+  const periodPayload = await periodResponse.json();
+  setupSegmentPeriodPerformance(periodPayload);
 }
 
 // Shared accessible loading state for member and admin sign-in buttons.
