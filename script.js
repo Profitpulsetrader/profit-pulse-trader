@@ -1181,7 +1181,11 @@ async function memberSignUp(event) {
     const client = await loadSupabase();
     const { data, error } = await client.auth.signUp({
       email, password,
-      options: { data: { full_name: fullName, whatsapp, telegram_username: telegram } }
+      options: {
+        data: { full_name: fullName, whatsapp, telegram_username: telegram },
+        // Return confirmed users to this GitHub Pages project URL, not the domain root.
+        emailRedirectTo: window.location.origin + window.location.pathname
+      }
     });
     if (error) throw error;
     form.reset();
@@ -1394,7 +1398,9 @@ async function memberLogin(existingSession = null, silent = false) {
       freePanel.style.marginTop = "16px";
       freePanel.innerHTML = '<div class="panel-head"><div><p class="eyebrow">MEMBER ACCOUNT</p><h3>Welcome to Profit Pulse Trader</h3><p class="muted">Your account is active. Premium trade access is not currently enabled.</p></div><span class="pill">FREE ACCOUNT</span></div>';
       liveSection.prepend(freePanel);
+      document.getElementById("memberModal")?.classList.remove("show");
       setAdminNavState(true);
+      if (!silent) liveSection.scrollIntoView({ behavior: "smooth", block: "start" });
       await recordWebsiteActivity("login", accessToken);
       await mountNotificationCentre(liveSection, accessToken, "member");
       if (!silent) alert("Login successful. Your account notifications are available below.");
@@ -1557,6 +1563,8 @@ async function memberLogin(existingSession = null, silent = false) {
     `;
 
     liveSection.appendChild(panel);
+    document.getElementById("memberModal")?.classList.remove("show");
+    liveSection.scrollIntoView({ behavior: "smooth", block: "start" });
     await mountNotificationCentre(liveSection, accessToken, "member");
 
     const telegramStatus = panel.querySelector("#memberTelegramStatus");
