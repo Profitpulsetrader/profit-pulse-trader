@@ -1597,3 +1597,49 @@ table th,
   .top nav #loginOpen,
   .top nav #adminOpen { padding: 7px 6px !important; font-size: 10px; }
 }
+
+
+/* Keep account entry points visible on tablet-width layouts too. */
+@media (max-width: 1100px) {
+  header.top {
+    display:flex !important;
+    align-items:center !important;
+    justify-content:space-between !important;
+    flex-wrap:nowrap !important;
+    gap:12px !important;
+    overflow:visible !important;
+  }
+  header.top nav {
+    display:flex !important;
+    flex:0 0 auto !important;
+    align-items:center !important;
+    justify-content:flex-end !important;
+    gap:8px !important;
+    min-width:max-content !important;
+    margin-left:auto !important;
+    overflow:visible !important;
+  }
+  header.top nav > a { display:none !important; }
+  header.top nav #loginOpen,
+  header.top nav #adminOpen {
+    display:inline-flex !important;
+    visibility:visible !important;
+    opacity:1 !important;
+    position:static !important;
+    flex:0 0 auto !important;
+    align-items:center !important;
+    justify-content:center !important;
+    min-height:38px !important;
+    padding:8px 11px !important;
+    white-space:nowrap !important;
+    font-size:12px !important;
+  }
+  header.top .brand { flex:1 1 auto !important; min-width:0 !important; }
+}
+@media (max-width: 480px) {
+  header.top nav #loginOpen,
+  header.top nav #adminOpen {
+    padding:7px 7px !important;
+    font-size:10px !important;
+  }
+}
