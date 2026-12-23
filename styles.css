@@ -1648,3 +1648,40 @@ table th,
 /* Admin entry is hidden from public/member visitors; reveal only on private ?admin=1 entry URL. */
 body:not(.admin-entry-enabled) header.top nav #adminOpen { display:none !important; }
 body.admin-entry-enabled header.top nav #adminOpen { display:inline-flex !important; visibility:visible !important; opacity:1 !important; }
+
+
+/* Member account modal: allow the full Create Account form to scroll on phones.
+   Scroll the fixed overlay itself for reliable Android touch handling. */
+#memberModal.modal.show {
+  display: block !important;
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  padding: max(14px, env(safe-area-inset-top)) 10px max(28px, env(safe-area-inset-bottom)) !important;
+  box-sizing: border-box !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior-y: contain !important;
+  touch-action: pan-y !important;
+}
+#memberModal.modal.show .member-auth-box {
+  display: block !important;
+  position: relative !important;
+  width: min(480px, 100%) !important;
+  max-height: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+  margin: 0 auto 20px !important;
+  box-sizing: border-box !important;
+  touch-action: pan-y !important;
+}
+@media (max-width: 600px) {
+  #memberModal.modal.show .member-auth-box {
+    padding: 22px 18px max(26px, env(safe-area-inset-bottom)) !important;
+    border-radius: 14px;
+  }
+}
