@@ -1643,3 +1643,8 @@ table th,
     font-size:10px !important;
   }
 }
+
+
+/* Admin entry is hidden from public/member visitors; reveal only on private ?admin=1 entry URL. */
+body:not(.admin-entry-enabled) header.top nav #adminOpen { display:none !important; }
+body.admin-entry-enabled header.top nav #adminOpen { display:inline-flex !important; visibility:visible !important; opacity:1 !important; }
