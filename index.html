@@ -64,11 +64,11 @@
       <span>PERFORMANCE SNAPSHOT</span>
       <span class="live-dot">● DEMO DATA</span>
     </div>
-    <div class="metric-grid">
-      <div><small>Total closed trades</small><strong id="pubTrades">0</strong></div>
-      <div><small>Win rate</small><strong id="pubWin">—</strong></div>
-      <div><small>Winning trades</small><strong id="pubWins">0</strong></div>
-      <div><small>Losing trades</small><strong id="pubLosses">0</strong></div>
+    <div class="metric-grid segment-performance-grid" id="publicHeroSegments">
+      <div><small>Options · Realized P&amp;L</small><strong id="heroOptionsPnl">—</strong></div>
+      <div><small>Commodities · Realized P&amp;L</small><strong id="heroCommoditiesPnl">—</strong></div>
+      <div><small>Options · Win Rate</small><strong id="heroOptionsWinRate">—</strong></div>
+      <div><small>Commodities · Win Rate</small><strong id="heroCommoditiesWinRate">—</strong></div>
     </div>
     <p class="fine">Illustrative preview only. Live metrics will populate from recorded, closed trades.</p>
   </div>
@@ -94,11 +94,15 @@
     <span class="pill">PUBLIC SUMMARY</span>
   </div>
 
-  <div class="stats">
-    <article><small>Closed trades</small><b id="sTrades">0</b></article>
-    <article><small>Win rate</small><b id="sWin">—</b></article>
-    <article><small>Wins</small><b class="green" id="sWins">0</b></article>
-    <article><small>Losses</small><b class="red" id="sLosses">0</b></article>
+  <div class="stats segment-performance-grid" id="publicSegmentStats">
+    <article><small>Options · Closed Trades</small><b id="publicOptionsClosed">—</b></article>
+    <article><small>Options · Win Rate</small><b id="publicOptionsWinRate">—</b></article>
+    <article><small>Options · Wins / Losses</small><b id="publicOptionsRecord">—</b></article>
+    <article><small>Options · All-time Realized P&amp;L</small><b id="publicOptionsPnl">—</b></article>
+    <article><small>Commodities · Closed Trades</small><b id="publicCommoditiesClosed">—</b></article>
+    <article><small>Commodities · Win Rate</small><b id="publicCommoditiesWinRate">—</b></article>
+    <article><small>Commodities · Wins / Losses</small><b id="publicCommoditiesRecord">—</b></article>
+    <article><small>Commodities · All-time Realized P&amp;L</small><b id="publicCommoditiesPnl">—</b></article>
   </div>
 
   <div class="panel">
