@@ -1250,7 +1250,13 @@ async function mountNotificationCentre(host, accessToken, audience = "member") {
   section.className = "member-payment-history";
   section.style.cssText = "margin:16px 0;padding:16px;border:1px solid var(--border-color,#333);border-radius:12px;";
   section.innerHTML = '<div class="panel-head"><div><p class="eyebrow">UPDATES</p><h3>Notifications <span data-notification-count class="pill">0</span></h3></div><div class="notification-actions"><button type="button" class="btn push-enable-btn" data-enable-mobile-push>Enable Mobile Notifications</button><button type="button" class="btn" data-notification-refresh>Refresh</button></div></div><p class="muted push-help">Allow once to receive trade alerts on this device, even when the website is closed.</p><div data-notification-list><p class="muted">Loading notifications…</p></div>';
-  host.prepend(section);
+  if (audience === "member" && host.id === "live") {
+    const heading = host.querySelector(".section-title");
+    if (heading) heading.insertAdjacentElement("afterend", section);
+    else host.prepend(section);
+  } else {
+    host.prepend(section);
+  }
   const endpoint = audience === "admin" ? "/admin/notifications" : "/member/notifications";
   const readEndpoint = audience === "admin" ? "/admin/notifications/read" : "/member/notifications/read";
   const list = section.querySelector("[data-notification-list]");
@@ -1358,7 +1364,7 @@ async function memberLogin(existingSession = null, silent = false) {
       liveSection.prepend(freePanel);
       setAdminNavState(true);
       await recordWebsiteActivity("login", accessToken);
-      await mountNotificationCentre(freePanel, accessToken, "member");
+      await mountNotificationCentre(liveSection, accessToken, "member");
       if (!silent) alert("Login successful. Your account notifications are available below.");
       return;
     }
@@ -1519,7 +1525,7 @@ async function memberLogin(existingSession = null, silent = false) {
     `;
 
     liveSection.appendChild(panel);
-    await mountNotificationCentre(panel, accessToken, "member");
+    await mountNotificationCentre(liveSection, accessToken, "member");
 
     const telegramStatus = panel.querySelector("#memberTelegramStatus");
     const telegramButton = panel.querySelector("#memberTelegramLinkBtn");
