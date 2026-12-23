@@ -111,12 +111,13 @@ function preparePublicPerformanceUI() {
 
   const monthlyPanel =
     document.getElementById("monthlyRows")?.closest(".panel");
-  // The legacy aggregate monthly/weekly table is intentionally hidden until
-  // segment-specific period summaries are available; do not show combined win rates.
+  // Hide legacy aggregate period tables until segment-specific period summaries are available.
+  if (monthlyPanel) monthlyPanel.hidden = true;
 
   if (monthlyPanel && !document.getElementById("weeklyRows")) {
     const panel = document.createElement("div");
     panel.className = "panel";
+    panel.hidden = true;
     panel.style.marginBottom = "16px";
 
     const heading = document.createElement("div");
