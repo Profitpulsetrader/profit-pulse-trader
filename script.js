@@ -1301,7 +1301,15 @@ async function mountNotificationCentre(host, accessToken, audience = "member") {
     }).catch(() => {});
   }
   await load();
-  const timer = window.setInterval(() => { if (section.isConnected && !document.hidden) load(); else if (!section.isConnected) window.clearInterval(timer); }, 60000);
+  // Auto-refresh every 10 seconds while visible, and immediately when the app returns.
+  const refreshOnReturn = () => { if (!document.hidden && section.isConnected) load(); };
+  const timer = window.setInterval(() => {
+    if (!section.isConnected) {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshOnReturn);
+    } else if (!document.hidden) load();
+  }, 10000);
+  document.addEventListener('visibilitychange', refreshOnReturn);
 }
 
 async function memberLogin(existingSession = null, silent = false) {
