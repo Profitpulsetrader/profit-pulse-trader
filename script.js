@@ -44,7 +44,7 @@ const $ = (selector) => document.querySelector(selector);
 function getWebsiteVisitorId() {
   try {
     let id = localStorage.getItem("ppt_visitor_id");
-    if (!id) { id = crypto.randomUUID(); localStorage.setItem("ppt_visitor_id", id); }
+    if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, ch => { const r = Math.random()*16|0; return (ch==="x"?r:(r&3|8)).toString(16); })); localStorage.setItem("ppt_visitor_id", id); }
     return id;
   } catch (_) { return null; }
 }
@@ -1942,6 +1942,7 @@ function adminShowTradeForm() {
 
 async function adminLoadWebsiteActivity() {
  const area=document.getElementById("adminWebsiteActivity"); if(!area)return;
+ const refresh=document.getElementById("refreshWebsiteActivity"); if(refresh) refresh.onclick=adminLoadWebsiteActivity;
  area.textContent="Loading activity…";
  try {
   const r=await adminApi("/admin/website-activity"); area.replaceChildren();
