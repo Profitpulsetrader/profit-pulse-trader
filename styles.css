@@ -1361,3 +1361,18 @@ table th,
     font-size: 12px;
   }
 }
+
+
+/* Member login and account creation */
+.member-auth-box{max-width:480px}
+.member-auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 20px;padding:5px;border:1px solid rgba(214,173,96,.2);border-radius:12px;background:rgba(8,15,25,.55)}
+.member-auth-tab{border:0;border-radius:8px;padding:11px 8px;background:transparent;color:#b9c4d2;font:600 14px inherit;cursor:pointer}
+.member-auth-tab.active{background:linear-gradient(135deg,#d6ad60,#9d7838);color:#111827}
+.member-password-row{display:flex;gap:8px;align-items:center}
+.member-password-row input{flex:1;min-width:0}
+.member-auth-switch{margin:18px 0 4px;text-align:center;color:#b9c4d2;font-size:13px}
+.member-auth-switch .textlink{display:inline;padding:0;margin:0 0 0 4px}
+#memberSignupView[hidden],#memberLoginView[hidden]{display:none!important}
+#memberSignupForm{display:grid;gap:10px}
+#memberSignupForm label{display:grid;gap:6px}
+#memberSignupForm .btn{width:100%;margin-top:6px}
