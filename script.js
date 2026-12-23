@@ -41,6 +41,22 @@ function showDailyLaunchIntroAfterLogin() {
 const SUPABASE_URL = "https://tfxfduvfwoglpbyaggqb.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Ne9PVPScIdcJ_ZPl1QPozA_6TA4MwPj";
 const $ = (selector) => document.querySelector(selector);
+function getWebsiteVisitorId() {
+  try {
+    let id = localStorage.getItem("ppt_visitor_id");
+    if (!id) { id = crypto.randomUUID(); localStorage.setItem("ppt_visitor_id", id); }
+    return id;
+  } catch (_) { return null; }
+}
+async function recordWebsiteActivity(eventType, accessToken = null) {
+  const visitorId = getWebsiteVisitorId(); if (!visitorId) return;
+  try { await fetch("https://profit-pulse-trader-backend.onrender.com/public/activity", {
+    method:"POST", headers:{"Content-Type":"application/json",...(accessToken?{Authorization:"Bearer "+accessToken}:{})},
+    body:JSON.stringify({visitor_id:visitorId,event_type:eventType}), keepalive:true
+  }); } catch (_) {}
+}
+recordWebsiteActivity("page_view");
+
 
 const setText = (id, value) => {
   const el = document.getElementById(id);
@@ -514,13 +530,14 @@ async function adminLogin(email, password) {
       alert("Admin access denied.");
       return;
     }
+    await recordWebsiteActivity("login", data.session?.access_token);
 
 
     document.getElementById("adminDashboard")
       ?.style.setProperty("display", "block");
     setAdminNavState(true);
     await adminLoadCoupons();
-    await Promise.allSettled([adminLoadTrades(), adminLoadMembers()]);
+    await Promise.allSettled([adminLoadTrades(), adminLoadMembers(), adminLoadWebsiteActivity()]);
     const memberNavButton = document.getElementById("loginOpen");
     if (memberNavButton && !document.getElementById("adminProfileNav")) {
       const profile = document.createElement("div");
@@ -1169,6 +1186,7 @@ async function memberLogin(existingSession = null, silent = false) {
       }
       return;
     }
+    await recordWebsiteActivity("login", accessToken);
 
 
     const membership = result.membership || {};
@@ -1919,6 +1937,24 @@ function adminShowTradeForm() {
     try { await adminApi("/admin/trades", { method: "POST", body: JSON.stringify(body) }); alert("Trade added successfully."); await adminLoadTrades(); }
     catch (error) { alert(error.message); }
   });
+}
+
+
+async function adminLoadWebsiteActivity() {
+ const area=document.getElementById("adminWebsiteActivity"); if(!area)return;
+ area.textContent="Loading activity…";
+ try {
+  const r=await adminApi("/admin/website-activity"); area.replaceChildren();
+  const grid=document.createElement("div"); grid.className="dashboard-grid";
+  [["Unique visitors · 30 days",r.visitors_30d],["Visitors today",r.visitors_today],["Accounts logged in · 30 days",r.logged_in_accounts_30d],["Logins today",r.logins_today]].forEach(([label,value])=>{
+   const card=document.createElement("div");card.className="card";
+   const p=document.createElement("p");p.className="muted";p.textContent=label;
+   const n=document.createElement("h2");n.textContent=String(value??0);card.append(p,n);grid.appendChild(card);
+  });
+  area.appendChild(grid);const note=document.createElement("p");note.className="fine";
+  note.textContent=r.last_activity?"Last recorded activity: "+new Date(r.last_activity).toLocaleString("en-IN"):"No activity recorded yet. Tracking starts after deployment.";
+  area.appendChild(note);
+ } catch(e){area.textContent=e.message||"Website activity unavailable.";}
 }
 
 async function adminLoadMembers() {
