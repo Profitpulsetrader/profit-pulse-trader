@@ -526,7 +526,9 @@ async function adminLogin(email, password) {
       ?.style.setProperty("display", "block");
     setAdminNavState(true);
     await adminLoadCoupons();
-    await Promise.allSettled([adminLoadTrades(), adminLoadMembers(), adminLoadWebsiteActivity()]);
+    await Promise.allSettled([adminLoadTrades(), adminLoadMembers(), adminLoadWebsiteActivity(), adminRefreshPaymentApplicationCounts()]);
+    if (window.adminPaymentCountTimer) window.clearInterval(window.adminPaymentCountTimer);
+    window.adminPaymentCountTimer = window.setInterval(() => { if (document.getElementById("adminDashboard")?.style.display !== "none") adminRefreshPaymentApplicationCounts(); }, 30000);
     const adminNoticeHost = document.getElementById("adminDashboard");
     if (adminNoticeHost) await mountNotificationCentre(adminNoticeHost, data.session?.access_token, "admin");
     const memberNavButton = document.getElementById("loginOpen");
@@ -2532,6 +2534,21 @@ async function applyPaymentCoupon() {
 async function adminLoadCoupons(){const area=document.getElementById('adminCouponList');if(!area)return;area.textContent='Loading coupons…';try{const result=await adminApi('/admin/coupons');area.replaceChildren();const coupons=result.coupons||[];if(!coupons.length){area.textContent='No coupons created yet.';return;}coupons.forEach(c=>{const row=document.createElement('div');row.className='admin-coupon-row';const label=document.createElement('span');label.textContent=c.code+' — '+(c.discount_type==='percent'?c.discount_value+'%':formatINR(c.discount_value))+' | '+(c.active?'Active':'Inactive');const btn=document.createElement('button');btn.type='button';btn.className='outline';btn.textContent=c.active?'Deactivate':'Activate';btn.onclick=async()=>{btn.disabled=true;try{await adminApi('/admin/coupons/'+c.id,{method:'PATCH',body:JSON.stringify({active:!c.active})});await adminLoadCoupons();}catch(e){btn.disabled=false;const m=document.getElementById('adminCouponMessage');if(m)m.textContent=e.message||'Unable to update coupon.';}};const del=document.createElement('button');del.type='button';del.className='outline danger';del.textContent='Delete';del.onclick=async()=>{if(!window.confirm('Permanently delete coupon '+c.code+'? This cannot be undone.'))return;del.disabled=true;try{await adminApi('/admin/coupons/'+c.id,{method:'DELETE'});const m=document.getElementById('adminCouponMessage');if(m)m.textContent='Coupon '+c.code+' deleted.';await adminLoadCoupons();}catch(e){del.disabled=false;const m=document.getElementById('adminCouponMessage');if(m)m.textContent=e.message||'Unable to delete coupon.';}};row.append(label,btn,del);area.appendChild(row);});}catch(e){area.textContent='Unable to load coupons: '+(e.message||'Please try again.');}}
 async function adminCreateCoupon(){const v=id=>document.getElementById(id)?.value||'';const date=x=>x?new Date(x).toISOString():null;const message=document.getElementById('adminCouponMessage');try{const plans=[...document.querySelectorAll('.admin-coupon-plan:checked')].map(x=>x.value);const result=await adminApi('/admin/coupons',{method:'POST',body:JSON.stringify({code:v('adminCouponCode'),discount_type:v('adminCouponType'),discount_value:Number(v('adminCouponValue')),max_discount:v('adminCouponMax')||null,min_order_amount:Number(v('adminCouponMin')||0),usage_limit:v('adminCouponLimit')||null,per_user_limit:Number(v('adminCouponPerUser')||1),starts_at:date(v('adminCouponStart')),expires_at:date(v('adminCouponExpiry')),allowed_plans:plans})});if(message)message.textContent='Coupon '+result.coupon.code+' created.';document.getElementById('adminCouponCode').value='';await adminLoadCoupons();}catch(e){if(message)message.textContent=e.message||'Coupon creation failed.';}}
 
+async function adminRefreshPaymentApplicationCounts() {
+  const buttons = [...document.querySelectorAll("[data-payment-status]")];
+  if (!buttons.length) return;
+  try {
+    const result = await adminApi("/admin/payment-applications?status=all");
+    const counts = { pending: 0, approved: 0, rejected: 0 };
+    (result.applications || []).forEach(app => { if (Object.prototype.hasOwnProperty.call(counts, app.status)) counts[app.status]++; });
+    buttons.forEach(button => {
+      const status = button.dataset.paymentStatus;
+      const base = status.charAt(0).toUpperCase() + status.slice(1);
+      button.textContent = base + " (" + (counts[status] || 0) + ")";
+      button.setAttribute("aria-label", base + " applications: " + (counts[status] || 0));
+    });
+  } catch (error) { console.warn("Payment application counts unavailable:", error.message || error); }
+}
 async function adminLoadPaymentApplications(status = "pending") {
   const area = document.getElementById("adminPaymentApplications");
   if (!area) return;
@@ -2864,7 +2881,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#manageMembersBtn")?.addEventListener("click", () => adminLoadMembers().catch(e => alert(e.message)));
   $("#fetchTelegramChannelsBtn")?.addEventListener("click", adminLoadTelegramChannels);
   document.querySelectorAll("[data-payment-status]").forEach(button => {
-    button.addEventListener("click", () => adminLoadPaymentApplications(button.dataset.paymentStatus).catch(e => alert(e.message)));
+    button.addEventListener("click", () => adminLoadPaymentApplications(button.dataset.paymentStatus).then(() => adminRefreshPaymentApplicationCounts()).catch(e => alert(e.message)));
   });
   $("#adminBackupBtn")?.addEventListener("click", async (event) => {
     const button = event.currentTarget;
