@@ -109,22 +109,10 @@ function preparePublicPerformanceUI() {
 
   const stats = document.querySelector("#performance .stats");
 
-  if (stats) {
-    [["Options P&L", "sOptionsPnl"], ["Commodities P&L", "sCommoditiesPnl"]].forEach(([label,id]) => {
-      if (document.getElementById(id)) return;
-      const article = document.createElement("article");
-      const caption = document.createElement("small");
-      const value = document.createElement("b");
-      caption.textContent = label;
-      value.id = id;
-      value.textContent = "Loading…";
-      article.append(caption, value);
-      stats.appendChild(article);
-    });
-  }
-
   const monthlyPanel =
     document.getElementById("monthlyRows")?.closest(".panel");
+  // The legacy aggregate monthly/weekly table is intentionally hidden until
+  // segment-specific period summaries are available; do not show combined win rates.
 
   if (monthlyPanel && !document.getElementById("weeklyRows")) {
     const panel = document.createElement("div");
