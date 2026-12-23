@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="dns-prefetch" href="//profit-pulse-trader-backend.onrender.com">
 <title>Profit Pulse Trader | Trading Dashboard</title>
-<link rel="stylesheet" href="styles.css?v=22">
+<link rel="stylesheet" href="styles.css?v=23">
 </head>
 <body>
 
@@ -31,7 +31,7 @@
     <a href="#personalSession">Personal Session</a>
     <a href="#plans">Membership</a>
     <a href="#live">Live Calls</a>
-    <button class="outline" id="loginOpen">Member Login</button>
+    <button class="outline" id="loginOpen">Login / Sign Up</button>
     <button class="outline" id="adminOpen">Admin Login</button>
   </nav>
 </header>
@@ -427,33 +427,47 @@
   <button class="btn" id="adminLogoutBtn" type="button">Logout</button>
 </section>
 
-<!-- MEMBER LOGIN -->
+<!-- MEMBER LOGIN / SIGN UP -->
 <div class="modal" id="memberModal">
-  <div class="modal-box">
-    <button class="x" id="closeMemberModal">×</button>
-    <p class="eyebrow">MEMBER ACCESS</p>
-    <h2>Member Sign in</h2>
-    <p class="muted">Sign in to access your Premium dashboard.</p>
-
-    <label>Email
-      <input type="email" id="memberEmail" placeholder="Enter your email" autocomplete="username">
-    </label>
-
-    <label>Password
-      <div style="display:flex;gap:8px;align-items:center;">
-       <input type="password" id="memberPassword" placeholder="Enter your password" autocomplete="current-password">
-        <button class="outline" type="button" data-toggle-password="memberPassword">👁</button>
-      </div>
-    </label>
-    <label class="remember-row">
-  <input type="checkbox" id="rememberMemberEmail">
-  Remember me
-</label>
-    <button class="textlink" type="button" id="forgotPasswordBtn" style="margin:10px 0;">
-      Forgot password?
-    </button>
-
-    <button class="btn" type="button" id="memberLoginBtn">Login</button>
+  <div class="modal-box member-auth-box">
+    <button class="x" id="closeMemberModal" type="button" aria-label="Close">×</button>
+    <p class="eyebrow">PROFIT PULSE TRADER · MEMBER ACCESS</p>
+    <div class="member-auth-tabs" role="tablist" aria-label="Member account">
+      <button class="member-auth-tab active" id="memberLoginTab" type="button" role="tab" aria-selected="true">Login</button>
+      <button class="member-auth-tab" id="memberSignupTab" type="button" role="tab" aria-selected="false">Create Account</button>
+    </div>
+    <section id="memberLoginView">
+      <h2>Welcome back</h2>
+      <p class="muted">Sign in to access your Premium dashboard.</p>
+      <label>Email
+        <input type="email" id="memberEmail" placeholder="Enter your email" autocomplete="username">
+      </label>
+      <label>Password
+        <div class="member-password-row">
+          <input type="password" id="memberPassword" placeholder="Enter your password" autocomplete="current-password">
+          <button class="outline" type="button" data-toggle-password="memberPassword" aria-label="Show password">👁</button>
+        </div>
+      </label>
+      <label class="remember-row"><input type="checkbox" id="rememberMemberEmail"> Remember me</label>
+      <button class="textlink" type="button" id="forgotPasswordBtn" style="margin:10px 0;">Forgot password?</button>
+      <button class="btn" type="button" id="memberLoginBtn">Login</button>
+      <p class="member-auth-switch">New to Profit Pulse? <button type="button" class="textlink" id="showMemberSignup">Create an account</button></p>
+    </section>
+    <section id="memberSignupView" hidden>
+      <h2>Create your account</h2>
+      <p class="muted">Register first, then choose a membership plan and complete manual UPI payment.</p>
+      <form id="memberSignupForm">
+        <label>Full name<input type="text" id="signupFullName" name="full_name" maxlength="100" autocomplete="name" required placeholder="Your full name"></label>
+        <label>Email<input type="email" id="signupEmail" name="email" maxlength="254" autocomplete="email" required placeholder="Your email address"></label>
+        <label>WhatsApp number<input type="tel" id="signupWhatsApp" name="whatsapp" maxlength="20" autocomplete="tel" required placeholder="Your WhatsApp number"></label>
+        <label>Telegram username <span class="muted">(optional)</span><input type="text" id="signupTelegram" name="telegram_username" maxlength="64" placeholder="@username"></label>
+        <label>Password<input type="password" id="signupPassword" name="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"></label>
+        <label>Confirm password<input type="password" id="signupConfirmPassword" minlength="8" autocomplete="new-password" required placeholder="Re-enter password"></label>
+        <button class="btn" type="submit" id="memberSignupBtn">Create Account</button>
+      </form>
+      <p class="member-auth-switch">Already registered? <button type="button" class="textlink" id="showMemberLogin">Login</button></p>
+      <p class="fine" id="memberSignupMessage" role="status" aria-live="polite">Creating an account does not activate premium access. Membership requires a separate payment application and admin approval.</p>
+    </section>
   </div>
 </div>
 
@@ -567,7 +581,7 @@
 </div>
 
 <!-- MAIN WEBSITE SCRIPT -->
-<script src="script.js?v=47"></script>
+<script src="script.js?v=48"></script>
 
 
 <!-- PUBLIC FEEDBACK + ADMIN MODERATION -->
