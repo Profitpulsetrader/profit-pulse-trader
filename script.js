@@ -112,12 +112,12 @@ function preparePublicPerformanceUI() {
   const monthlyPanel =
     document.getElementById("monthlyRows")?.closest(".panel");
   // Hide legacy aggregate period tables until segment-specific period summaries are available.
-  if (monthlyPanel) monthlyPanel.hidden = true;
+  if (monthlyPanel) monthlyPanel.hidden = false;
 
   if (monthlyPanel && !document.getElementById("weeklyRows")) {
     const panel = document.createElement("div");
     panel.className = "panel";
-    panel.hidden = true;
+    panel.hidden = false;
     panel.style.marginBottom = "16px";
 
     const heading = document.createElement("div");
@@ -297,6 +297,42 @@ function setupWeeklyPerformanceFilters(weeklyRows) {
   applyWeeklyPerformanceFilters();
 }
 
+// Keep monthly aggregates filterable instead of leaving the public selector inert.
+let publicMonthlyPerformanceRows = [];
+
+function applyMonthlyPerformanceFilters() {
+  const select = document.getElementById("monthFilter");
+  const selectedMonth = select?.value || "all";
+  const filtered = selectedMonth === "all"
+    ? publicMonthlyPerformanceRows.slice()
+    : publicMonthlyPerformanceRows.filter(row => row.period_start === selectedMonth);
+  renderPerformanceRows(
+    "monthlyRows",
+    filtered,
+    { month: "short", year: "numeric" },
+    "No monthly performance found for this selection."
+  );
+}
+
+function setupMonthlyPerformanceFilters(monthlyRows) {
+  publicMonthlyPerformanceRows = monthlyRows.slice().sort((a,b) =>
+    String(b.period_start).localeCompare(String(a.period_start))
+  );
+  const select = document.getElementById("monthFilter");
+  if (select) {
+    select.replaceChildren(new Option("All months", "all"));
+    publicMonthlyPerformanceRows.forEach(row => {
+      const date = new Date(row.period_start + "T00:00:00");
+      select.add(new Option(
+        date.toLocaleDateString("en-IN", { month: "long", year: "numeric" }),
+        row.period_start
+      ));
+    });
+    select.onchange = applyMonthlyPerformanceFilters;
+  }
+  applyMonthlyPerformanceFilters();
+}
+
 // Render weekly and monthly performance
 function renderPerformanceRows(
   elementId,
@@ -447,14 +483,8 @@ async function loadPublicPerformance(client) {
     rows.filter(row => row.period_type === "weekly")
   );
 
-  renderPerformanceRows(
-    "monthlyRows",
-    rows.filter(row => row.period_type === "monthly"),
-    {
-      month: "short",
-      year: "numeric"
-    },
-    "No eligible closed trades this month yet."
+  setupMonthlyPerformanceFilters(
+    rows.filter(row => row.period_type === "monthly")
   );
 }
 
