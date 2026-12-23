@@ -1249,7 +1249,7 @@ async function mountNotificationCentre(host, accessToken, audience = "member") {
   section.dataset.notificationCentre = "true";
   section.className = "member-payment-history";
   section.style.cssText = "margin:16px 0;padding:16px;border:1px solid var(--border-color,#333);border-radius:12px;";
-  section.innerHTML = '<div class="panel-head"><div><p class="eyebrow">UPDATES</p><h3>Notifications <span data-notification-count class="pill">0</span></h3></div><div class="notification-actions"><button type="button" class="btn push-enable-btn" data-enable-mobile-push>Enable Mobile Notifications</button><button type="button" class="btn" data-notification-refresh>Refresh</button></div></div><p class="muted push-help">Allow once to receive trade alerts on this device, even when the website is closed.</p><div data-notification-list><p class="muted">Loading notifications…</p></div>';
+  section.innerHTML = '<div class="panel-head"><div><p class="eyebrow">UPDATES</p><h3>Notifications <span data-notification-count class="pill">0</span></h3></div><div class="notification-actions"><button type="button" class="btn push-enable-btn" data-enable-mobile-push>Enable Mobile Notifications</button><button type="button" class="btn" data-test-mobile-push>Send Test Push</button><button type="button" class="btn" data-notification-refresh>Refresh</button></div></div><p class="muted push-help">Allow once to receive trade alerts on this device, even when the website is closed.</p><div data-notification-list><p class="muted">Loading notifications…</p></div>';
   if (audience === "member" && host.id === "live") {
     const heading = host.querySelector(".section-title");
     if (heading) heading.insertAdjacentElement("afterend", section);
@@ -1291,6 +1291,26 @@ async function mountNotificationCentre(host, accessToken, audience = "member") {
   pushButton.addEventListener("click", async () => {
     try { await enableProfitPulsePush(accessToken, pushButton); }
     catch (error) { alert(error.message || "Unable to enable mobile notifications."); }
+  });
+  const testPushButton = section.querySelector("[data-test-mobile-push]");
+  testPushButton.addEventListener("click", async () => {
+    testPushButton.disabled = true;
+    const originalText = testPushButton.textContent;
+    testPushButton.textContent = "Sending test…";
+    try {
+      const response = await fetch(base + "/push/test", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + accessToken }
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || "Test push failed.");
+      alert("Test push request accepted. Check your phone's notification shade.");
+    } catch (error) {
+      alert(error.message || "Unable to send test push.");
+    } finally {
+      testPushButton.disabled = false;
+      testPushButton.textContent = originalText;
+    }
   });
   if ("Notification" in window && Notification.permission === "granted" && "serviceWorker" in navigator) {
     navigator.serviceWorker.getRegistration("/profit-pulse-trader/").then(async registration => {
