@@ -516,6 +516,8 @@ async function adminLogin(email, password) {
     setAdminNavState(true);
     await adminLoadCoupons();
     await Promise.allSettled([adminLoadTrades(), adminLoadMembers(), adminLoadWebsiteActivity()]);
+    const adminNoticeHost = document.getElementById("adminDashboard");
+    if (adminNoticeHost) await mountNotificationCentre(adminNoticeHost, data.session?.access_token, "admin");
     const memberNavButton = document.getElementById("loginOpen");
     if (memberNavButton && !document.getElementById("adminProfileNav")) {
       const profile = document.createElement("div");
@@ -1184,6 +1186,49 @@ async function memberSignUp(event) {
 
 // MEMBER LOGIN
 
+async function mountNotificationCentre(host, accessToken, audience = "member") {
+  if (!host || host.querySelector("[data-notification-centre]")) return;
+  const base = "https://profit-pulse-trader-backend.onrender.com";
+  const section = document.createElement("section");
+  section.dataset.notificationCentre = "true";
+  section.className = "member-payment-history";
+  section.style.cssText = "margin:16px 0;padding:16px;border:1px solid var(--border-color,#333);border-radius:12px;";
+  section.innerHTML = '<div class="panel-head"><div><p class="eyebrow">UPDATES</p><h3>Notifications <span data-notification-count class="pill">0</span></h3></div><button type="button" class="btn" data-notification-refresh>Refresh</button></div><div data-notification-list><p class="muted">Loading notifications…</p></div>';
+  host.prepend(section);
+  const endpoint = audience === "admin" ? "/admin/notifications" : "/member/notifications";
+  const readEndpoint = audience === "admin" ? "/admin/notifications/read" : "/member/notifications/read";
+  const list = section.querySelector("[data-notification-list]");
+  const count = section.querySelector("[data-notification-count]");
+  async function load() {
+    try {
+      const response = await fetch(base + endpoint, { headers: { Authorization: "Bearer " + accessToken } });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || "Unable to load notifications.");
+      const rows = result.notifications || [];
+      count.textContent = String(result.unread_count || 0) + " unread";
+      list.replaceChildren();
+      if (!rows.length) { const p = document.createElement("p"); p.className = "muted"; p.textContent = "No notifications yet."; list.appendChild(p); return; }
+      rows.forEach(item => {
+        const card = document.createElement("article");
+        card.style.cssText = "padding:12px 0;border-top:1px solid var(--border-color,#333);";
+        const heading = document.createElement("strong"); heading.textContent = item.title || "Update";
+        const message = document.createElement("p"); message.className = "muted"; message.style.margin = "6px 0"; message.textContent = item.message || "";
+        const meta = document.createElement("small"); meta.className = "muted"; meta.textContent = new Date(item.created_at).toLocaleString("en-IN");
+        card.append(heading, message, meta);
+        if (!item.read_at) {
+          const button = document.createElement("button"); button.type = "button"; button.className = "btn"; button.textContent = "Mark read"; button.style.marginLeft = "10px";
+          button.addEventListener("click", async () => { await fetch(base + readEndpoint, { method:"POST", headers:{"Content-Type":"application/json",Authorization:"Bearer "+accessToken}, body:JSON.stringify({ids:[item.id]}) }); await load(); });
+          card.appendChild(button);
+        }
+        list.appendChild(card);
+      });
+    } catch (error) { list.textContent = error.message || "Notifications unavailable."; }
+  }
+  section.querySelector("[data-notification-refresh]").addEventListener("click", load);
+  await load();
+  const timer = window.setInterval(() => { if (section.isConnected && !document.hidden) load(); else if (!section.isConnected) window.clearInterval(timer); }, 60000);
+}
+
 async function memberLogin(existingSession = null, silent = false) {
   const loginButton = silent ? null : document.getElementById("memberLoginBtn");
   setLoginButtonLoading(loginButton, true);
@@ -1233,10 +1278,19 @@ async function memberLogin(existingSession = null, silent = false) {
     }
 
     if (!result.active) {
-      if (!silent) {
-        await client.auth.signOut();
-        alert("Your membership is inactive or expired.");
-      }
+      const liveSection = document.getElementById("live");
+      if (!liveSection) throw new Error("Member area not found.");
+      liveSection.querySelectorAll("[data-premium-member-panel], [data-free-member-panel]").forEach(el => el.remove());
+      const freePanel = document.createElement("div");
+      freePanel.className = "panel";
+      freePanel.dataset.freeMemberPanel = "true";
+      freePanel.style.marginTop = "16px";
+      freePanel.innerHTML = '<div class="panel-head"><div><p class="eyebrow">MEMBER ACCOUNT</p><h3>Welcome to Profit Pulse Trader</h3><p class="muted">Your account is active. Premium trade access is not currently enabled.</p></div><span class="pill">FREE ACCOUNT</span></div>';
+      liveSection.prepend(freePanel);
+      setAdminNavState(true);
+      await recordWebsiteActivity("login", accessToken);
+      await mountNotificationCentre(freePanel, accessToken, "member");
+      if (!silent) alert("Login successful. Your account notifications are available below.");
       return;
     }
     await recordWebsiteActivity("login", accessToken);
@@ -1396,6 +1450,7 @@ async function memberLogin(existingSession = null, silent = false) {
     `;
 
     liveSection.appendChild(panel);
+    await mountNotificationCentre(panel, accessToken, "member");
 
     const telegramStatus = panel.querySelector("#memberTelegramStatus");
     const telegramButton = panel.querySelector("#memberTelegramLinkBtn");
