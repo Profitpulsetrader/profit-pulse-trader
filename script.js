@@ -107,33 +107,7 @@ function formatPeriodDate(value, options) {
 function preparePublicPerformanceUI() {
   const heroGrid = document.querySelector(".hero-card .metric-grid");
 
-  if (heroGrid && !document.getElementById("pubPnl")) {
-    const metric = document.createElement("div");
-    const label = document.createElement("small");
-    const value = document.createElement("strong");
-
-    label.textContent = "Realized P&L";
-    value.id = "pubPnl";
-    value.textContent = "₹0";
-
-    metric.append(label, value);
-    heroGrid.appendChild(metric);
-  }
-
   const stats = document.querySelector("#performance .stats");
-
-  if (stats && !document.getElementById("sPnl")) {
-    const article = document.createElement("article");
-    const label = document.createElement("small");
-    const value = document.createElement("b");
-
-    label.textContent = "All-time realized P&L";
-    value.id = "sPnl";
-    value.textContent = "₹0";
-
-    article.append(label, value);
-    stats.appendChild(article);
-  }
 
   if (stats) {
     [["Options P&L", "sOptionsPnl"], ["Commodities P&L", "sCommoditiesPnl"]].forEach(([label,id]) => {
@@ -389,15 +363,30 @@ async function loadPublicPerformance(client) {
   preparePublicPerformanceUI();
 
   fetch("https://profit-pulse-trader-backend.onrender.com/public/segment-pnl")
-    .then(response => { if (!response.ok) throw new Error("Segment P&L unavailable"); return response.json(); })
+    .then(response => { if (!response.ok) throw new Error("Segment performance unavailable"); return response.json(); })
     .then(result => {
-      setText("sOptionsPnl", formatINR(result.options_pnl));
-      setText("sCommoditiesPnl", formatINR(result.commodities_pnl));
+      const options = result.segments?.options || {};
+      const commodities = result.segments?.commodities || {};
+      const showRate = stats => stats.win_rate == null ? "—" : Number(stats.win_rate).toFixed(1) + "%";
+      setText("heroOptionsPnl", formatINR(options.realized_pnl));
+      setText("heroCommoditiesPnl", formatINR(commodities.realized_pnl));
+      setText("heroOptionsWinRate", showRate(options));
+      setText("heroCommoditiesWinRate", showRate(commodities));
+      setText("publicOptionsClosed", Number(options.closed_trades || 0));
+      setText("publicOptionsWinRate", showRate(options));
+      setText("publicOptionsRecord", Number(options.wins || 0) + " / " + Number(options.losses || 0));
+      setText("publicOptionsPnl", formatINR(options.realized_pnl));
+      setText("publicCommoditiesClosed", Number(commodities.closed_trades || 0));
+      setText("publicCommoditiesWinRate", showRate(commodities));
+      setText("publicCommoditiesRecord", Number(commodities.wins || 0) + " / " + Number(commodities.losses || 0));
+      setText("publicCommoditiesPnl", formatINR(commodities.realized_pnl));
     })
     .catch(error => {
-      console.warn("Public segment P&L:", error.message);
-      setText("sOptionsPnl", "—");
-      setText("sCommoditiesPnl", "—");
+      console.warn("Public segment performance:", error.message);
+      ["heroOptionsPnl","heroCommoditiesPnl","heroOptionsWinRate","heroCommoditiesWinRate",
+       "publicOptionsClosed","publicOptionsWinRate","publicOptionsRecord","publicOptionsPnl",
+       "publicCommoditiesClosed","publicCommoditiesWinRate","publicCommoditiesRecord","publicCommoditiesPnl"]
+        .forEach(id => setText(id, "—"));
     });
 
   const { data, error } = await client.rpc(
