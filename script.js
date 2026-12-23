@@ -2416,6 +2416,72 @@ function showPaymentStatusAnimation(kind) {
   });
 }
 
+async function submitPaymentApplication(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = document.getElementById("submitPaymentApplication");
+  const message = document.getElementById("paymentFormMessage");
+  const fileInput = document.getElementById("paymentScreenshot");
+  const file = fileInput?.files?.[0];
+  const planCode = form?.dataset.planCode;
+  const parts = paymentPlanParts(planCode);
+  if (!planCode || !["options","commodities","combo"].includes(parts.plan) || !["monthly","quarterly"].includes(parts.billing_period)) {
+    if (message) message.textContent = "Please select a membership plan again.";
+    return;
+  }
+  if (!file) { if (message) message.textContent = "Please attach your payment screenshot."; return; }
+  if (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    if (message) message.textContent = "Upload a JPG, PNG or WEBP image under 5 MB.";
+    return;
+  }
+  const originalText = button?.textContent || "Submit payment application";
+  if (button) { button.disabled = true; button.textContent = "Submitting…"; }
+  if (message) message.textContent = "Submitting your application securely…";
+  try {
+    const client = await loadSupabase();
+    const { data } = await client.auth.getSession();
+    const token = data?.session?.access_token;
+    if (!token) throw new Error("Your session has expired. Please sign in again.");
+    const screenshotDataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error("Could not read the screenshot. Please choose it again."));
+      reader.readAsDataURL(file);
+    });
+    const values = Object.fromEntries(new FormData(form).entries());
+    const response = await fetch("https://profit-pulse-trader-backend.onrender.com/payments/applications", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({
+        full_name: values.full_name,
+        email: values.email,
+        whatsapp_number: values.whatsapp_number,
+        telegram_username: values.telegram_username,
+        requested_start_date: values.requested_start_date,
+        utr_reference: values.utr_reference || "",
+        plan: parts.plan,
+        billing_period: parts.billing_period,
+        coupon_code: form.dataset.couponCode || "",
+        screenshot_data_url: screenshotDataUrl
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.message || "Payment application could not be submitted.");
+    if (message) message.textContent = result.message || "Application submitted. Waiting for admin verification.";
+    form.reset();
+    form.dataset.couponCode = "";
+    await showPaymentStatusAnimation("submitted");
+    document.getElementById("paymentModal")?.classList.remove("show");
+    document.getElementById("paymentModal")?.setAttribute("aria-hidden", "true");
+    if (typeof loadMemberPaymentHistory === "function") await loadMemberPaymentHistory();
+  } catch (error) {
+    console.error("Payment application submit failed:", error);
+    if (message) message.textContent = error.message || "Unable to submit application. Please try again.";
+  } finally {
+    if (button) { button.disabled = false; button.textContent = originalText; }
+  }
+}
+
 async function applyPaymentCoupon() {
   const form = document.getElementById("paymentApplicationForm");
   const code = String(document.getElementById("paymentCouponCode")?.value || "").trim().toUpperCase();
