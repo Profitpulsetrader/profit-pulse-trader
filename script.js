@@ -40,6 +40,15 @@ function showDailyLaunchIntroAfterLogin() {
 
 const SUPABASE_URL = "https://tfxfduvfwoglpbyaggqb.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Ne9PVPScIdcJ_ZPl1QPozA_6TA4MwPj";
+
+// Detect a return from Supabase email signup confirmation before the client
+// consumes/cleans the callback parameters.
+const signupConfirmationReturn = (() => {
+  const query = new URLSearchParams(window.location.search);
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  return query.has("code") || hash.get("type") === "signup" ||
+    hash.has("access_token") && hash.get("type") === "signup";
+})();
 const $ = (selector) => document.querySelector(selector);
 function getWebsiteVisitorId() {
   try {
@@ -3112,6 +3121,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       if (data.session?.access_token) {
         await memberLogin(data.session, true);
+      }
+      if (signupConfirmationReturn) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+        window.setTimeout(() => {
+          alert(data.session
+            ? "Email verified successfully! Your Profit Pulse Trader account is now active. You are signed in. Choose a membership plan whenever you are ready."
+            : "Email verified successfully! Your Profit Pulse Trader account is now active. Please log in to continue.");
+        }, 350);
       }
     })
     .catch(error =>
