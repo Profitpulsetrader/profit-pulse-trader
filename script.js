@@ -504,19 +504,20 @@ function setLoginButtonLoading(button, loading) {
 }
 
 // ADMIN LOGIN
-async function adminLogin(email, password) {
+async function adminLogin(email, password, existingSession = null) {
   const loginButton = document.getElementById("adminLoginBtn");
   setLoginButtonLoading(loginButton, true);
   try {
     const client = await loadSupabase();
 
-    const { data, error } =
-      await client.auth.signInWithPassword({
-        email,
-        password
-      });
-
-    if (error) throw error;
+    let data;
+    if (existingSession) {
+      data = { user: existingSession.user, session: existingSession };
+    } else {
+      const authResult = await client.auth.signInWithPassword({ email, password });
+      if (authResult.error) throw authResult.error;
+      data = authResult.data;
+    }
 
     const { data: admin, error: adminError } = await client
       .from("admin_users")
@@ -3134,7 +3135,15 @@ document.addEventListener("DOMContentLoaded", async () => {
         // Do not silently sign the user in after email confirmation.
         if (data.session) await client.auth.signOut();
       } else if (data.session?.access_token) {
-        await memberLogin(data.session, true);
+        // Restore admin accounts through their allow-list, not the member dashboard.
+        const { data: adminRecord, error: adminCheckError } = await client
+          .from("admin_users")
+          .select("user_id")
+          .eq("user_id", data.session.user.id)
+          .maybeSingle();
+        if (adminCheckError) throw adminCheckError;
+        if (adminRecord) await adminLogin("", "", data.session);
+        else await memberLogin(data.session, true);
       }
     })
     .catch(error =>
