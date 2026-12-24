@@ -1794,3 +1794,15 @@ body.member-authenticated header.top nav #loginOpen {
     font-size: 14px !important;
   }
 }
+
+
+/* Admin account details modal */
+#adminAccountModal { z-index: 10020; }
+#adminAccountModal .modal-box { width: min(460px, 100%); }
+#adminAccountModal .admin-account-details { display:grid; gap:10px; margin-top:22px; }
+#adminAccountModal .admin-account-details p {
+  display:flex; flex-direction:column; gap:4px; margin:0; padding:12px 14px;
+  border:1px solid #2b3b50; border-radius:10px; background:#0d1928;
+}
+#adminAccountModal .admin-account-details span { color:#91a2b7; font-size:12px; }
+#adminAccountModal .admin-account-details strong { color:#f0d38c; font-size:14px; overflow-wrap:anywhere; }
