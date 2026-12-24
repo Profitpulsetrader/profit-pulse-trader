@@ -549,12 +549,28 @@ async function adminLogin(email, password, existingSession = null) {
       const profile = document.createElement("div");
       profile.id = "adminProfileNav";
       profile.className = "member-profile";
-      profile.innerHTML = `<button type="button" class="profile-trigger" id="adminProfileTrigger"><span class="profile-avatar">A</span><span>Admin Profile</span><span aria-hidden="true">⌄</span></button><div class="profile-dropdown" id="adminProfileDropdown"><button type="button" id="adminProfileLogout">Logout</button></div>`;
+      profile.innerHTML = `<button type="button" class="profile-trigger" id="adminProfileTrigger" aria-expanded="false"><span class="profile-avatar">A</span><span>My Account</span><span aria-hidden="true">⌄</span></button><div class="profile-dropdown" id="adminProfileDropdown"><button type="button" id="adminProfileLogout">Logout</button></div>`;
       memberNavButton.replaceWith(profile);
       const trigger = profile.querySelector("#adminProfileTrigger");
       const dropdown = profile.querySelector("#adminProfileDropdown");
-      trigger.addEventListener("click", () => dropdown.classList.toggle("show"));
+      const closeAdminProfile = () => {
+        dropdown.classList.remove("show");
+        trigger.setAttribute("aria-expanded", "false");
+      };
+      trigger.addEventListener("click", event => {
+        event.stopPropagation();
+        const opening = !dropdown.classList.contains("show");
+        dropdown.classList.toggle("show", opening);
+        trigger.setAttribute("aria-expanded", String(opening));
+      });
+      document.addEventListener("click", event => {
+        if (!profile.contains(event.target)) closeAdminProfile();
+      });
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeAdminProfile();
+      });
       profile.querySelector("#adminProfileLogout").addEventListener("click", async () => {
+        closeAdminProfile();
         const authClient = await loadSupabase();
         await authClient.auth.signOut();
         window.location.reload();
