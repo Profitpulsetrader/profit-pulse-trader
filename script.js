@@ -3109,6 +3109,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     year.textContent = new Date().getFullYear();
   }
 
+  // Show the confirmation acknowledgement immediately; finish auth cleanup
+  // and session checks in the background so the user can proceed to login.
+  if (signupConfirmationReturn) {
+    window.history.replaceState({}, document.title, window.location.pathname);
+    window.setTimeout(() => {
+      alert("Email verification link opened. Your account confirmation is being completed. Please log in with your email and password to continue.");
+      document.getElementById("memberLoginTab")?.click();
+      memberModal?.classList.add("show");
+    }, 80);
+  }
+
   loadSupabase()
     .then(async client => {
       // Load public stats without blocking auth/session restoration.
@@ -3119,16 +3130,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       const { data, error } = await client.auth.getSession();
       if (error) throw error;
 
-      if (data.session?.access_token) {
-        await memberLogin(data.session, true);
-      }
       if (signupConfirmationReturn) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-        window.setTimeout(() => {
-          alert(data.session
-            ? "Email verified successfully! Your Profit Pulse Trader account is now active. You are signed in. Choose a membership plan whenever you are ready."
-            : "Email verified successfully! Your Profit Pulse Trader account is now active. Please log in to continue.");
-        }, 350);
+        // Do not silently sign the user in after email confirmation.
+        if (data.session) await client.auth.signOut();
+      } else if (data.session?.access_token) {
+        await memberLogin(data.session, true);
       }
     })
     .catch(error =>
