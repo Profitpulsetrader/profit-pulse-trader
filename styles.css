@@ -1710,3 +1710,10 @@ body.admin-entry-enabled header.top nav #adminOpen { display:inline-flex !import
   outline: 2px solid #e6c16f !important;
   outline-offset: 3px;
 }
+
+
+/* Responsive header must respect the authenticated member state.
+   Earlier mobile rules used !important and overrode the inline display:none. */
+body.member-authenticated header.top nav #loginOpen {
+  display: none !important;
+}
