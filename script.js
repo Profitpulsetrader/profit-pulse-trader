@@ -70,6 +70,7 @@ function setAdminNavState(isAuthenticated) {
   const adminLogin = document.getElementById("adminOpen");
   const adminEntryEnabled = new URLSearchParams(window.location.search).get("admin") === "1";
   document.body.classList.toggle("admin-entry-enabled", adminEntryEnabled && !isAuthenticated);
+  document.body.classList.toggle("member-authenticated", Boolean(isAuthenticated));
   if (adminLogin) adminLogin.style.display = adminEntryEnabled && !isAuthenticated ? "" : "none";
   if (memberLogin) memberLogin.style.display = isAuthenticated ? "none" : "";
 }
