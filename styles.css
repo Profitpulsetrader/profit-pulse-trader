@@ -1717,3 +1717,12 @@ body.admin-entry-enabled header.top nav #adminOpen { display:inline-flex !import
 body.member-authenticated header.top nav #loginOpen {
   display: none !important;
 }
+
+
+/* Brief visual confirmation when the member opens My Account details. */
+.account-card-highlight {
+  outline: 2px solid rgba(230,193,111,.9) !important;
+  box-shadow: 0 0 0 5px rgba(230,193,111,.12), 0 12px 36px rgba(0,0,0,.22) !important;
+  transition: outline-color .2s ease, box-shadow .2s ease;
+}
+.member-account-details p { margin: 6px 0; overflow-wrap: anywhere; }
