@@ -1401,6 +1401,46 @@ async function memberLogin(existingSession = null, silent = false) {
       liveSection.prepend(freePanel);
       document.getElementById("memberModal")?.classList.remove("show");
       setAdminNavState(true);
+
+      // Free accounts also need a visible account menu after session restore.
+      const memberLoginButton = document.getElementById("loginOpen");
+      if (memberLoginButton && !document.getElementById("memberProfile")) {
+        const profile = document.createElement("div");
+        profile.className = "member-profile";
+        profile.id = "memberProfile";
+        profile.innerHTML = `
+          <button type="button" class="profile-trigger" id="profileTrigger" aria-expanded="false">
+            <span class="profile-avatar">P</span><span>My Account</span><span aria-hidden="true">⌄</span>
+          </button>
+          <div class="profile-dropdown" id="profileDropdown">
+            <button type="button" data-profile-action="account">My Account</button>
+            <button type="button" data-profile-action="logout">Logout</button>
+          </div>`;
+        memberLoginButton.replaceWith(profile);
+        const trigger = profile.querySelector("#profileTrigger");
+        const dropdown = profile.querySelector("#profileDropdown");
+        trigger.addEventListener("click", event => {
+          event.stopPropagation();
+          const open = dropdown.classList.toggle("show");
+          trigger.setAttribute("aria-expanded", String(open));
+        });
+        document.addEventListener("click", event => {
+          if (!profile.contains(event.target)) {
+            dropdown.classList.remove("show");
+            trigger.setAttribute("aria-expanded", "false");
+          }
+        });
+        profile.querySelector('[data-profile-action="account"]')?.addEventListener("click", () => {
+          dropdown.classList.remove("show");
+          liveSection.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+        profile.querySelector('[data-profile-action="logout"]')?.addEventListener("click", async () => {
+          const { error } = await client.auth.signOut();
+          if (error) { alert(error.message); return; }
+          window.location.reload();
+        });
+      }
+
       if (!silent) liveSection.scrollIntoView({ behavior: "smooth", block: "start" });
       await recordWebsiteActivity("login", accessToken);
       await mountNotificationCentre(liveSection, accessToken, "member");
