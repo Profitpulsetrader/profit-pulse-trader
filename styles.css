@@ -1726,3 +1726,71 @@ body.member-authenticated header.top nav #loginOpen {
   transition: outline-color .2s ease, box-shadow .2s ease;
 }
 .member-account-details p { margin: 6px 0; overflow-wrap: anywhere; }
+
+
+/* Free-member account card: keep account details aligned and padded on mobile. */
+#live .panel[data-free-member-panel] {
+  display: block !important;
+  width: min(100% - 32px, 980px) !important;
+  max-width: 980px !important;
+  margin: 28px auto 24px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  border: 1px solid rgba(210,170,90,.32) !important;
+  border-radius: 18px !important;
+  background: linear-gradient(145deg,#142338,#0d1725) !important;
+  box-shadow: 0 14px 38px rgba(0,0,0,.24) !important;
+}
+#live .panel[data-free-member-panel] > .panel-head {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 14px !important;
+  padding: 22px 24px !important;
+  margin: 0 !important;
+}
+#live .panel[data-free-member-panel] .member-account-details {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 18px 24px 22px !important;
+  border-top: 1px solid rgba(255,255,255,.10) !important;
+  background: rgba(4,11,20,.22) !important;
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+}
+#live .panel[data-free-member-panel] .member-account-details .eyebrow {
+  margin: 0 0 3px !important;
+}
+#live .panel[data-free-member-panel] .member-account-details p:not(.eyebrow) {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: baseline !important;
+  gap: 5px !important;
+  margin: 0 !important;
+  padding: 7px 0 !important;
+  line-height: 1.5 !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+}
+#live .panel[data-free-member-panel] .member-account-details strong {
+  color: #e8c77f !important;
+  flex: 0 0 auto;
+}
+@media (max-width: 640px) {
+  #live .panel[data-free-member-panel] {
+    width: calc(100% - 32px) !important;
+    margin: 22px 16px !important;
+  }
+  #live .panel[data-free-member-panel] > .panel-head {
+    padding: 19px 18px !important;
+  }
+  #live .panel[data-free-member-panel] .member-account-details {
+    padding: 16px 18px 19px !important;
+  }
+  #live .panel[data-free-member-panel] .member-account-details p:not(.eyebrow) {
+    font-size: 14px !important;
+  }
+}
