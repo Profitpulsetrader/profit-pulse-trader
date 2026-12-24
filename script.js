@@ -551,6 +551,21 @@ async function adminLogin(email, password, existingSession = null) {
     await Promise.allSettled([adminLoadTrades(), adminLoadMembers(), adminLoadWebsiteActivity(), adminRefreshPaymentApplicationCounts()]);
     if (window.adminPaymentCountTimer) window.clearInterval(window.adminPaymentCountTimer);
     window.adminPaymentCountTimer = window.setInterval(() => { if (document.getElementById("adminDashboard")?.style.display !== "none") adminRefreshPaymentApplicationCounts(); }, 30000);
+    // Keep the admin trade management and complete journal fresh like the member journal.
+    if (window.adminTradeRefreshTimer) window.clearInterval(window.adminTradeRefreshTimer);
+    window.adminTradeRefreshTimer = window.setInterval(async () => {
+      const dashboard = document.getElementById("adminDashboard");
+      if (!dashboard || dashboard.style.display === "none" || document.hidden) return;
+      try {
+        await adminLoadTrades(window.adminTradeSegmentFilter || "all", true);
+        const status = document.getElementById("adminTradeRefreshStatus");
+        if (status) status.textContent = "Auto-refresh: ON · Updated " + new Date().toLocaleTimeString("en-IN");
+      } catch (refreshError) {
+        const status = document.getElementById("adminTradeRefreshStatus");
+        if (status) status.textContent = "Auto-refresh: ON · Latest update unavailable";
+        console.warn("Admin trade auto-refresh:", refreshError.message);
+      }
+    }, 10000);
     const adminNoticeHost = document.getElementById("adminDashboard");
     if (adminNoticeHost) await mountNotificationCentre(adminNoticeHost, data.session?.access_token, "admin");
     const memberNavButton = document.getElementById("loginOpen");
@@ -2018,10 +2033,11 @@ function adminCell(row, value) {
   row.appendChild(cell);
 }
 
-async function adminLoadTrades(segmentFilter = "all") {
+async function adminLoadTrades(segmentFilter = "all", silentRefresh = false) {
   const area = document.getElementById("adminTradeArea");
   if (!area) return;
-  area.textContent = "Loading trades…";
+  window.adminTradeSegmentFilter = segmentFilter;
+  if (!silentRefresh) area.textContent = "Loading trades…";
   const result = await adminApi("/admin/journal?limit=500");
   area.replaceChildren();
   const allTradeRows = result.trades || [];
