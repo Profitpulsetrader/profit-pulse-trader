@@ -549,7 +549,7 @@ async function adminLogin(email, password, existingSession = null) {
       const profile = document.createElement("div");
       profile.id = "adminProfileNav";
       profile.className = "member-profile";
-      profile.innerHTML = `<button type="button" class="profile-trigger" id="adminProfileTrigger" aria-expanded="false"><span class="profile-avatar">A</span><span>My Account</span><span aria-hidden="true">⌄</span></button><div class="profile-dropdown" id="adminProfileDropdown"><button type="button" id="adminProfileLogout">Logout</button></div>`;
+      profile.innerHTML = `<button type="button" class="profile-trigger" id="adminProfileTrigger" aria-expanded="false"><span class="profile-avatar">A</span><span>Admin Profile</span><span aria-hidden="true">⌄</span></button><div class="profile-dropdown" id="adminProfileDropdown"><button type="button" id="adminProfileMyAccount">My Account</button><button type="button" id="adminProfileLogout">Logout</button></div>`;
       memberNavButton.replaceWith(profile);
       const trigger = profile.querySelector("#adminProfileTrigger");
       const dropdown = profile.querySelector("#adminProfileDropdown");
@@ -568,6 +568,38 @@ async function adminLogin(email, password, existingSession = null) {
       });
       document.addEventListener("keydown", event => {
         if (event.key === "Escape") closeAdminProfile();
+      });
+      profile.querySelector("#adminProfileMyAccount").addEventListener("click", () => {
+        closeAdminProfile();
+        let accountModal = document.getElementById("adminAccountModal");
+        if (!accountModal) {
+          accountModal = document.createElement("div");
+          accountModal.id = "adminAccountModal";
+          accountModal.className = "modal";
+          accountModal.innerHTML = `<section class="modal-box" role="dialog" aria-modal="true" aria-labelledby="adminAccountTitle">
+            <button type="button" class="x" id="closeAdminAccountModal" aria-label="Close">×</button>
+            <p class="eyebrow">PROFIT PULSE TRADER</p>
+            <h2 id="adminAccountTitle">My Account</h2>
+            <p class="muted">Administrator account details</p>
+            <div class="admin-account-details">
+              <p><span>Account type</span><strong>Administrator</strong></p>
+              <p><span>Email address</span><strong id="adminAccountEmail">—</strong></p>
+              <p><span>Account created</span><strong id="adminAccountCreated">—</strong></p>
+              <p><span>Last sign-in</span><strong id="adminAccountLastSignIn">—</strong></p>
+            </div>
+          </section>`;
+          document.body.appendChild(accountModal);
+          const closeAccountModal = () => accountModal.classList.remove("show");
+          accountModal.addEventListener("click", event => { if (event.target === accountModal) closeAccountModal(); });
+          accountModal.querySelector("#closeAdminAccountModal").addEventListener("click", closeAccountModal);
+          document.addEventListener("keydown", event => { if (event.key === "Escape") closeAccountModal(); });
+        }
+        const adminUser = data.user || {};
+        const fmt = value => value ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "Not available";
+        accountModal.querySelector("#adminAccountEmail").textContent = adminUser.email || "Not available";
+        accountModal.querySelector("#adminAccountCreated").textContent = fmt(adminUser.created_at);
+        accountModal.querySelector("#adminAccountLastSignIn").textContent = fmt(adminUser.last_sign_in_at);
+        accountModal.classList.add("show");
       });
       profile.querySelector("#adminProfileLogout").addEventListener("click", async () => {
         closeAdminProfile();
