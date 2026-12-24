@@ -1423,7 +1423,7 @@ async function memberLogin(existingSession = null, silent = false) {
         profile.id = "memberProfile";
         profile.innerHTML = `
           <button type="button" class="profile-trigger" id="profileTrigger" aria-expanded="false">
-            <span class="profile-avatar">P</span><span>My Account</span><span aria-hidden="true">⌄</span>
+            <span class="profile-avatar">${(session.user?.user_metadata?.full_name || session.user?.email || "P").trim().charAt(0).toUpperCase()}</span><span>My Account</span><span aria-hidden="true">⌄</span>
           </button>
           <div class="profile-dropdown" id="profileDropdown">
             <button type="button" data-profile-action="account">My Account</button>
@@ -1739,7 +1739,7 @@ async function memberLogin(existingSession = null, silent = false) {
       profile.innerHTML = `
         <button type="button" class="profile-trigger"
           id="profileTrigger" aria-expanded="false">
-          <span class="profile-avatar">P</span>
+          <span class="profile-avatar">${(session.user?.user_metadata?.full_name || session.user?.email || "P").trim().charAt(0).toUpperCase()}</span>
           <span>My Account</span>
           <span aria-hidden="true">⌄</span>
         </button>
