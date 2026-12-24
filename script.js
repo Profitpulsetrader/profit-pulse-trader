@@ -1397,7 +1397,11 @@ async function memberLogin(existingSession = null, silent = false) {
       freePanel.className = "panel";
       freePanel.dataset.freeMemberPanel = "true";
       freePanel.style.marginTop = "16px";
-      freePanel.innerHTML = '<div class="panel-head"><div><p class="eyebrow">MEMBER ACCOUNT</p><h3>Welcome to Profit Pulse Trader</h3><p class="muted">Your account is active. Premium trade access is not currently enabled.</p></div><span class="pill">FREE ACCOUNT</span></div>';
+      freePanel.innerHTML = '<div class="panel-head"><div><p class="eyebrow">MEMBER ACCOUNT</p><h3>Welcome to Profit Pulse Trader</h3><p class="muted">Your account is active. Premium trade access is not currently enabled.</p></div><span class="pill">FREE ACCOUNT</span></div><div class="member-account-details" style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)"><p class="eyebrow">YOUR ACCOUNT DETAILS</p><p><strong>Logged-in email:</strong> <span data-account-email></span></p><p><strong>Account status:</strong> <span>Signed in</span></p><p><strong>Membership:</strong> <span>Free account · No premium plan active</span></p></div>';
+      const emailNode = freePanel.querySelector("[data-account-email]");
+      if (emailNode) emailNode.textContent = session.user?.email || "Email unavailable";
+      const accountName = session.user?.user_metadata?.full_name;
+      if (accountName) freePanel.querySelector("h3").textContent = "Welcome, " + accountName;
       liveSection.prepend(freePanel);
       document.getElementById("memberModal")?.classList.remove("show");
       setAdminNavState(true);
@@ -1432,7 +1436,13 @@ async function memberLogin(existingSession = null, silent = false) {
         });
         profile.querySelector('[data-profile-action="account"]')?.addEventListener("click", () => {
           dropdown.classList.remove("show");
-          liveSection.scrollIntoView({ behavior: "smooth", block: "start" });
+          trigger.setAttribute("aria-expanded", "false");
+          const accountCard = liveSection.querySelector("[data-free-member-panel]");
+          accountCard?.scrollIntoView({ behavior: "smooth", block: "center" });
+          if (accountCard) {
+            accountCard.classList.add("account-card-highlight");
+            window.setTimeout(() => accountCard.classList.remove("account-card-highlight"), 1800);
+          }
         });
         profile.querySelector('[data-profile-action="logout"]')?.addEventListener("click", async () => {
           const { error } = await client.auth.signOut();
