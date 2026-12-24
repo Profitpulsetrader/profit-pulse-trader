@@ -506,7 +506,16 @@ function setLoginButtonLoading(button, loading) {
 // ADMIN LOGIN
 async function adminLogin(email, password, existingSession = null) {
   const loginButton = document.getElementById("adminLoginBtn");
-  setLoginButtonLoading(loginButton, true);
+  // A restored, already-authenticated session is not a password login.
+  // Never show a fake "Signing in..." state during silent session restoration.
+  if (!existingSession) {
+    if (!String(email || "").trim() || !String(password || "")) {
+      alert("Please enter both admin email and password.");
+      document.getElementById("adminPassword")?.focus();
+      return;
+    }
+    setLoginButtonLoading(loginButton, true);
+  }
   try {
     const client = await loadSupabase();
 
@@ -618,7 +627,7 @@ async function adminLogin(email, password, existingSession = null) {
   } catch (error) {
     alert(error.message || "Admin login failed.");
   } finally {
-    setLoginButtonLoading(loginButton, false);
+    if (!existingSession) setLoginButtonLoading(loginButton, false);
   }
 }
 
