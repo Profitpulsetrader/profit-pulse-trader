@@ -541,14 +541,19 @@ async function adminLogin(email, password, existingSession = null) {
       alert("Admin access denied.");
       return;
     }
-    await recordWebsiteActivity("login", data.session?.access_token);
+    void recordWebsiteActivity("login", data.session?.access_token);
 
 
     document.getElementById("adminDashboard")
       ?.style.setProperty("display", "block");
     setAdminNavState(true);
-    await adminLoadCoupons();
-    await Promise.allSettled([adminLoadTrades(), adminLoadMembers(), adminLoadWebsiteActivity(), adminRefreshPaymentApplicationCounts()]);
+    void Promise.allSettled([
+      adminLoadCoupons(),
+      adminLoadTrades(),
+      adminLoadMembers(),
+      adminLoadWebsiteActivity(),
+      adminRefreshPaymentApplicationCounts()
+    ]);
     if (window.adminPaymentCountTimer) window.clearInterval(window.adminPaymentCountTimer);
     window.adminPaymentCountTimer = window.setInterval(() => { if (document.getElementById("adminDashboard")?.style.display !== "none") adminRefreshPaymentApplicationCounts(); }, 30000);
     // Keep the admin trade management and complete journal fresh like the member journal.
@@ -567,7 +572,7 @@ async function adminLogin(email, password, existingSession = null) {
       }
     }, 10000);
     const adminNoticeHost = document.getElementById("adminDashboard");
-    if (adminNoticeHost) await mountNotificationCentre(adminNoticeHost, data.session?.access_token, "admin");
+    if (adminNoticeHost) void mountNotificationCentre(adminNoticeHost, data.session?.access_token, "admin");
     const memberNavButton = document.getElementById("loginOpen");
     if (memberNavButton && !document.getElementById("adminProfileNav")) {
       const profile = document.createElement("div");
@@ -1340,7 +1345,7 @@ async function mountNotificationCentre(host, accessToken, audience = "member") {
   section.dataset.notificationCentre = "true";
   section.className = "member-payment-history";
   section.style.cssText = "margin:16px 0;padding:16px;border:1px solid var(--border-color,#333);border-radius:12px;";
-  section.innerHTML = '<div class="panel-head"><div><p class="eyebrow">UPDATES</p><h3>Notifications <span data-notification-count class="pill">0</span></h3></div><div class="notification-actions"><button type="button" class="btn push-enable-btn" data-enable-mobile-push>Enable Mobile Notifications</button><button type="button" class="btn" data-test-mobile-push>Send Test Push</button><button type="button" class="btn" data-notification-refresh>Refresh</button></div></div><p class="muted push-help">Allow once to receive trade alerts on this device, even when the website is closed.</p><div data-notification-list><p class="muted">Loading notifications…</p></div>';
+  section.innerHTML = '<div class="panel-head"><div><p class="eyebrow">UPDATES</p><h3>Notifications <span data-notification-count class="pill">0</span></h3></div><div class="notification-actions"><button type="button" class="btn push-enable-btn" data-enable-mobile-push>Enable Mobile Notifications</button><button type="button" class="btn" data-notification-mark-all>Mark All Read</button><button type="button" class="btn" data-test-mobile-push>Send Test Push</button><button type="button" class="btn" data-notification-refresh>Refresh</button></div></div><p class="muted push-help">Allow once to receive trade alerts on this device, even when the website is closed.</p><div data-notification-list><p class="muted">Loading notifications…</p></div>';
   if (audience === "member" && host.id === "live") {
     const heading = host.querySelector(".section-title");
     if (heading) heading.insertAdjacentElement("afterend", section);
@@ -1358,7 +1363,13 @@ async function mountNotificationCentre(host, accessToken, audience = "member") {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.message || "Unable to load notifications.");
       const rows = result.notifications || [];
-      count.textContent = String(result.unread_count || 0) + " unread";
+      const unreadCount = Number(result.unread_count || 0);
+      count.textContent = String(unreadCount) + " unread";
+      const markAllButton = section.querySelector("[data-notification-mark-all]");
+      if (markAllButton) {
+        markAllButton.disabled = unreadCount === 0;
+        markAllButton.textContent = unreadCount ? "Mark All Read (" + unreadCount + ")" : "All Read";
+      }
       list.replaceChildren();
       if (!rows.length) { const p = document.createElement("p"); p.className = "muted"; p.textContent = "No notifications yet."; list.appendChild(p); return; }
       rows.forEach(item => {
@@ -1378,6 +1389,27 @@ async function mountNotificationCentre(host, accessToken, audience = "member") {
     } catch (error) { list.textContent = error.message || "Notifications unavailable."; }
   }
   section.querySelector("[data-notification-refresh]").addEventListener("click", load);
+  section.querySelector("[data-notification-mark-all]").addEventListener("click", async event => {
+    const button = event.currentTarget;
+    if (button.disabled) return;
+    button.disabled = true;
+    const originalText = button.textContent;
+    button.textContent = "Marking…";
+    try {
+      const response = await fetch(base + readEndpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + accessToken },
+        body: JSON.stringify({})
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || "Unable to mark notifications as read.");
+      await load();
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = originalText;
+      alert(error.message || "Unable to mark notifications as read.");
+    }
+  });
   const pushButton = section.querySelector("[data-enable-mobile-push]");
   pushButton.addEventListener("click", async () => {
     try { await enableProfitPulsePush(accessToken, pushButton); }
@@ -1534,12 +1566,12 @@ async function memberLogin(existingSession = null, silent = false) {
       }
 
       if (!silent) liveSection.scrollIntoView({ behavior: "smooth", block: "start" });
-      await recordWebsiteActivity("login", accessToken);
-      await mountNotificationCentre(liveSection, accessToken, "member");
+      void recordWebsiteActivity("login", accessToken);
+      void mountNotificationCentre(liveSection, accessToken, "member");
       if (!silent) alert("Login successful. Your account notifications are available below.");
       return;
     }
-    await recordWebsiteActivity("login", accessToken);
+    void recordWebsiteActivity("login", accessToken);
 
 
     const membership = result.membership || {};
@@ -1698,7 +1730,7 @@ async function memberLogin(existingSession = null, silent = false) {
     liveSection.appendChild(panel);
     document.getElementById("memberModal")?.classList.remove("show");
     liveSection.scrollIntoView({ behavior: "smooth", block: "start" });
-    await mountNotificationCentre(liveSection, accessToken, "member");
+    void mountNotificationCentre(liveSection, accessToken, "member");
 
     const telegramStatus = panel.querySelector("#memberTelegramStatus");
     const telegramButton = panel.querySelector("#memberTelegramLinkBtn");
@@ -2675,7 +2707,7 @@ async function applyPaymentCoupon() {
   }
 }
 
-async function adminLoadCoupons(){const area=document.getElementById('adminCouponList');if(!area)return;area.textContent='Loading coupons…';try{const result=await adminApi('/admin/coupons');area.replaceChildren();const coupons=result.coupons||[];if(!coupons.length){area.textContent='No coupons created yet.';return;}coupons.forEach(c=>{const row=document.createElement('div');row.className='admin-coupon-row';const label=document.createElement('span');label.textContent=c.code+' — '+(c.discount_type==='percent'?c.discount_value+'%':formatINR(c.discount_value))+' | '+(c.active?'Active':'Inactive');const btn=document.createElement('button');btn.type='button';btn.className='outline';btn.textContent=c.active?'Deactivate':'Activate';btn.onclick=async()=>{btn.disabled=true;try{await adminApi('/admin/coupons/'+c.id,{method:'PATCH',body:JSON.stringify({active:!c.active})});await adminLoadCoupons();}catch(e){btn.disabled=false;const m=document.getElementById('adminCouponMessage');if(m)m.textContent=e.message||'Unable to update coupon.';}};const del=document.createElement('button');del.type='button';del.className='outline danger';del.textContent='Delete';del.onclick=async()=>{if(!window.confirm('Permanently delete coupon '+c.code+'? This cannot be undone.'))return;del.disabled=true;try{await adminApi('/admin/coupons/'+c.id,{method:'DELETE'});const m=document.getElementById('adminCouponMessage');if(m)m.textContent='Coupon '+c.code+' deleted.';await adminLoadCoupons();}catch(e){del.disabled=false;const m=document.getElementById('adminCouponMessage');if(m)m.textContent=e.message||'Unable to delete coupon.';}};row.append(label,btn,del);area.appendChild(row);});}catch(e){area.textContent='Unable to load coupons: '+(e.message||'Please try again.');}}
+async function adminLoadCoupons(){const area=document.getElementById('adminCouponList');if(!area)return;area.textContent='Loading coupons…';try{const result=await adminApi('/admin/coupons');area.replaceChildren();const coupons=result.coupons||[];if(!coupons.length){area.textContent='No coupons created yet.';return;}coupons.forEach(c=>{const row=document.createElement('div');row.className='admin-coupon-row';const label=document.createElement('span');label.textContent=c.code+' — '+(c.discount_type==='percent'?c.discount_value+'%':formatINR(c.discount_value))+' | '+(c.active?'Active':'Inactive');const btn=document.createElement('button');btn.type='button';btn.className='outline';btn.textContent=c.active?'Deactivate':'Activate';btn.onclick=async()=>{btn.disabled=true;try{await adminApi('/admin/coupons/'+c.id,{method:'PATCH',body:JSON.stringify({active:!c.active})});await adminLoadCoupons();}catch(e){btn.disabled=false;const m=document.getElementById('adminCouponMessage');if(m)m.textContent=e.message||'Unable to update coupon.';}};const del=document.createElement('button');del.type='button';del.className='outline danger';del.textContent='Delete';del.onclick=async()=>{if(!window.confirm('Permanently delete coupon '+c.code+'? This cannot be undone.'))return;del.disabled=true;try{await adminApi('/admin/coupons/'+c.id,{method:'DELETE'});const m=document.getElementById('adminCouponMessage');if(m)m.textContent=result.deactivated?'Coupon '+c.code+' has usage history and was deactivated.': 'Coupon '+c.code+' deleted.';await adminLoadCoupons();}catch(e){del.disabled=false;const m=document.getElementById('adminCouponMessage');if(m)m.textContent=e.message||'Unable to delete coupon.';}};row.append(label,btn,del);area.appendChild(row);});}catch(e){area.textContent='Unable to load coupons: '+(e.message||'Please try again.');}}
 async function adminCreateCoupon(){const v=id=>document.getElementById(id)?.value||'';const date=x=>x?new Date(x).toISOString():null;const message=document.getElementById('adminCouponMessage');try{const plans=[...document.querySelectorAll('.admin-coupon-plan:checked')].map(x=>x.value);const result=await adminApi('/admin/coupons',{method:'POST',body:JSON.stringify({code:v('adminCouponCode'),discount_type:v('adminCouponType'),discount_value:Number(v('adminCouponValue')),max_discount:v('adminCouponMax')||null,min_order_amount:Number(v('adminCouponMin')||0),usage_limit:v('adminCouponLimit')||null,per_user_limit:Number(v('adminCouponPerUser')||1),starts_at:date(v('adminCouponStart')),expires_at:date(v('adminCouponExpiry')),allowed_plans:plans})});if(message)message.textContent='Coupon '+result.coupon.code+' created.';document.getElementById('adminCouponCode').value='';await adminLoadCoupons();}catch(e){if(message)message.textContent=e.message||'Coupon creation failed.';}}
 
 async function adminRefreshPaymentApplicationCounts() {
