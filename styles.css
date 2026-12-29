@@ -1959,3 +1959,43 @@ body.member-authenticated header.top nav #loginOpen {
     padding: 7px 10px;
   }
 }
+
+
+/* Admin trade tables stay compact until the user asks to see all rows. */
+.compact-table-wrap {
+  max-height: 390px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #4b9b91 #102033;
+  -webkit-overflow-scrolling: touch;
+}
+.compact-table-wrap:not(.is-expanded) tbody tr:nth-child(n+6) {
+  display: none;
+}
+.compact-table-wrap.is-expanded {
+  max-height: 430px;
+  overflow-y: scroll;
+  scrollbar-width: thin;
+  scrollbar-color: #70b8aa #102033;
+}
+.compact-table-wrap.is-expanded::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+.compact-table-wrap.is-expanded::-webkit-scrollbar-track {
+  background: #102033;
+  border-radius: 10px;
+}
+.compact-table-wrap.is-expanded::-webkit-scrollbar-thumb {
+  background: #70b8aa;
+  border-radius: 10px;
+}
+.compact-table-toggle {
+  display: block;
+  margin: 10px 0 2px;
+  min-height: 38px;
+}
+.compact-table-toggle[hidden] {
+  display: none !important;
+}
