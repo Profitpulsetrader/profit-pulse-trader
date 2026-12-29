@@ -2081,6 +2081,25 @@ function adminCell(row, value) {
   row.appendChild(cell);
 }
 
+function addCompactTableExpansion(wrap, table, label) {
+  if (!wrap || !table) return;
+  wrap.classList.add("compact-table-wrap");
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "outline compact-table-toggle";
+  toggle.textContent = "See all " + label;
+  toggle.setAttribute("aria-expanded", "false");
+  const rowCount = table.querySelectorAll("tbody tr").length;
+  toggle.hidden = rowCount <= 5;
+  toggle.addEventListener("click", () => {
+    const expanded = wrap.classList.toggle("is-expanded");
+    toggle.textContent = expanded ? "Show less" : "See all " + label;
+    toggle.setAttribute("aria-expanded", String(expanded));
+    if (!expanded) wrap.scrollTop = 0;
+  });
+  wrap.after(toggle);
+}
+
 async function adminLoadTrades(segmentFilter = "all", silentRefresh = false) {
   const area = document.getElementById("adminTradeArea");
   if (!area) return;
@@ -2186,6 +2205,7 @@ async function adminLoadTrades(segmentFilter = "all", silentRefresh = false) {
     });
     if (!tradeRows.length) { const row=document.createElement("tr"); const cell=document.createElement("td"); cell.colSpan=12; cell.className="empty"; cell.textContent="No trades found."; row.appendChild(cell); body.appendChild(row); }
     journal.appendChild(body); wrap.appendChild(journal); journalArea.appendChild(wrap);
+    addCompactTableExpansion(wrap, journal, "journal entries");
   }
   const refreshSelection = () => {
     selectedCount.textContent = `${selectedTradeIds.size} selected`;
@@ -2331,6 +2351,7 @@ async function adminLoadTrades(segmentFilter = "all", silentRefresh = false) {
   });
   if (!tradeRows.length) { const tr=document.createElement("tr"); const cell=document.createElement("td"); cell.colSpan=10; cell.className="empty"; cell.textContent=segmentFilter === "all" ? "No trades found." : "No " + segmentFilter + " trades found."; tr.appendChild(cell); tbody.appendChild(tr); }
   table.appendChild(tbody); tableWrap.appendChild(table); area.appendChild(tableWrap);
+  addCompactTableExpansion(tableWrap, table, "trades");
 }
 
 function adminShowTradeForm() {
