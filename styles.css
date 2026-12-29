@@ -1897,3 +1897,65 @@ body.member-authenticated header.top nav #loginOpen {
   .modal.show .modal-box { width: min(560px, 100%); }
   #memberModal.modal.show .member-auth-box { width: min(560px, 100%) !important; }
 }
+
+
+/* Compact notification centre: show two recent items until expanded. */
+[data-notification-centre] {
+  min-width: 0;
+  overflow: hidden;
+}
+[data-notification-centre] > .panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+[data-notification-centre] .notification-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 100%;
+}
+[data-notification-centre] .notification-actions .btn {
+  min-height: 36px;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+[data-notification-centre] [data-notification-list] {
+  margin-top: 8px;
+}
+[data-notification-centre] [data-notification-list] > .notification-item:nth-child(n+3) {
+  display: none;
+}
+[data-notification-centre] [data-notification-list].is-expanded {
+  max-height: 340px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 8px;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+[data-notification-centre] [data-notification-list].is-expanded > .notification-item {
+  display: block;
+}
+[data-notification-centre] [data-notification-toggle][hidden] {
+  display: none !important;
+}
+[data-notification-centre] .push-help {
+  margin: 8px 0 10px;
+}
+@media (max-width: 640px) {
+  [data-notification-centre] { padding: 12px !important; }
+  [data-notification-centre] > .panel-head { align-items: flex-start; }
+  [data-notification-centre] .notification-actions {
+    justify-content: flex-start;
+    width: 100%;
+  }
+  [data-notification-centre] .notification-actions .btn {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+}
