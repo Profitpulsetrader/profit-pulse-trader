@@ -1345,7 +1345,7 @@ async function mountNotificationCentre(host, accessToken, audience = "member") {
   section.dataset.notificationCentre = "true";
   section.className = "member-payment-history";
   section.style.cssText = "margin:16px 0;padding:16px;border:1px solid var(--border-color,#333);border-radius:12px;";
-  section.innerHTML = '<div class="panel-head"><div><p class="eyebrow">UPDATES</p><h3>Notifications <span data-notification-count class="pill">0</span></h3></div><div class="notification-actions"><button type="button" class="btn push-enable-btn" data-enable-mobile-push>Enable Mobile Notifications</button><button type="button" class="btn" data-notification-mark-all>Mark All Read</button><button type="button" class="btn" data-test-mobile-push>Send Test Push</button><button type="button" class="btn" data-notification-refresh>Refresh</button></div></div><p class="muted push-help">Allow once to receive trade alerts on this device, even when the website is closed.</p><div data-notification-list><p class="muted">Loading notifications…</p></div>';
+  section.innerHTML = '<div class="panel-head"><div><p class="eyebrow">UPDATES</p><h3>Notifications <span data-notification-count class="pill">0</span></h3></div><div class="notification-actions"><button type="button" class="btn push-enable-btn" data-enable-mobile-push>Enable Mobile Notifications</button><button type="button" class="btn" data-notification-mark-all>Mark All Read</button><button type="button" class="btn notification-see-all" data-notification-toggle aria-expanded="false">See all</button><button type="button" class="btn" data-test-mobile-push>Send Test Push</button><button type="button" class="btn" data-notification-refresh>Refresh</button></div></div><p class="muted push-help">Allow once to receive trade alerts on this device, even when the website is closed.</p><div data-notification-list><p class="muted">Loading notifications…</p></div>';
   if (audience === "member" && host.id === "live") {
     const heading = host.querySelector(".section-title");
     if (heading) heading.insertAdjacentElement("afterend", section);
@@ -1357,6 +1357,15 @@ async function mountNotificationCentre(host, accessToken, audience = "member") {
   const readEndpoint = audience === "admin" ? "/admin/notifications/read" : "/member/notifications/read";
   const list = section.querySelector("[data-notification-list]");
   const count = section.querySelector("[data-notification-count]");
+  const toggleButton = section.querySelector("[data-notification-toggle]");
+  let notificationsExpanded = false;
+  const updateNotificationView = () => {
+    list.classList.toggle("is-expanded", notificationsExpanded);
+    if (toggleButton) {
+      toggleButton.textContent = notificationsExpanded ? "Show less" : "See all";
+      toggleButton.setAttribute("aria-expanded", String(notificationsExpanded));
+    }
+  };
   async function load() {
     try {
       const response = await fetch(base + endpoint, { headers: { Authorization: "Bearer " + accessToken } });
@@ -1374,6 +1383,7 @@ async function mountNotificationCentre(host, accessToken, audience = "member") {
       if (!rows.length) { const p = document.createElement("p"); p.className = "muted"; p.textContent = "No notifications yet."; list.appendChild(p); return; }
       rows.forEach(item => {
         const card = document.createElement("article");
+        card.className = "notification-item";
         card.style.cssText = "padding:12px 0;border-top:1px solid var(--border-color,#333);";
         const heading = document.createElement("strong"); heading.textContent = item.title || "Update";
         const message = document.createElement("p"); message.className = "muted"; message.style.margin = "6px 0"; message.textContent = item.message || "";
@@ -1386,8 +1396,14 @@ async function mountNotificationCentre(host, accessToken, audience = "member") {
         }
         list.appendChild(card);
       });
+      updateNotificationView();
+      if (toggleButton) toggleButton.hidden = rows.length <= 2;
     } catch (error) { list.textContent = error.message || "Notifications unavailable."; }
   }
+  toggleButton?.addEventListener("click", () => {
+    notificationsExpanded = !notificationsExpanded;
+    updateNotificationView();
+  });
   section.querySelector("[data-notification-refresh]").addEventListener("click", load);
   section.querySelector("[data-notification-mark-all]").addEventListener("click", async event => {
     const button = event.currentTarget;
