@@ -2208,6 +2208,22 @@ async function adminLoadTrades(segmentFilter = "all", silentRefresh = false) {
     actions.className="trade-actions-cell";
     const actionMenu=document.createElement("details");
     actionMenu.className="trade-actions-menu";
+    // Close trade action menus immediately when the user taps elsewhere.
+    if (!window.__pptAdminTradeMenuOutsideHandler) {
+      window.__pptAdminTradeMenuOutsideHandler = event => {
+        document.querySelectorAll("#adminDashboard .trade-actions-menu[open]").forEach(menu => {
+          if (!menu.contains(event.target)) menu.open = false;
+        });
+      };
+      document.addEventListener("pointerdown", window.__pptAdminTradeMenuOutsideHandler, true);
+    }
+    actionMenu.addEventListener("toggle", () => {
+      if (actionMenu.open) {
+        document.querySelectorAll("#adminDashboard .trade-actions-menu[open]").forEach(menu => {
+          if (menu !== actionMenu) menu.open = false;
+        });
+      }
+    });
     const actionTrigger=document.createElement("summary");
     actionTrigger.textContent="Manage";
     actionTrigger.setAttribute("aria-label", "Manage trade actions");
