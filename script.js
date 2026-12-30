@@ -2089,10 +2089,14 @@ function addCompactTableExpansion(wrap, table, label) {
   toggle.className = "outline compact-table-toggle";
   toggle.textContent = "See all " + label;
   toggle.setAttribute("aria-expanded", "false");
-  const rowCount = table.querySelectorAll("tbody tr").length;
+  toggle.style.display = "inline-flex";
+  const rows = Array.from(table.querySelectorAll("tbody tr"));
+  const rowCount = rows.length;
+  rows.forEach((row, index) => { if (index >= 5) row.classList.add("compact-hidden-row"); });
   toggle.hidden = rowCount <= 5;
   toggle.addEventListener("click", () => {
     const expanded = wrap.classList.toggle("is-expanded");
+    rows.forEach((row, index) => { if (index >= 5) row.classList.toggle("compact-hidden-row", !expanded); });
     toggle.textContent = expanded ? "Show less" : "See all " + label;
     toggle.setAttribute("aria-expanded", String(expanded));
     if (!expanded) wrap.scrollTop = 0;
