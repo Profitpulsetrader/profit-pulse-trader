@@ -1291,6 +1291,30 @@ async function memberSignUp(event) {
   }
 }
 
+// MEMBER GOOGLE AUTH — Supabase handles the Google OAuth redirect and session.
+async function memberGoogleAuth(button) {
+  if (!button || button.disabled) return;
+  button.disabled = true;
+  const originalText = button.textContent;
+  button.textContent = "Connecting to Google…";
+  try {
+    const client = await loadSupabase();
+    const { error } = await client.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: window.location.origin + window.location.pathname,
+        queryParams: { prompt: "select_account" }
+      }
+    });
+    if (error) throw error;
+  } catch (error) {
+    console.error("Google sign-in:", error);
+    alert(error.message || "Google sign-in could not be started. Please try again.");
+    button.disabled = false;
+    button.textContent = originalText;
+  }
+}
+
 // MEMBER LOGIN
 
 async function enableProfitPulsePush(accessToken, button) {
@@ -3241,6 +3265,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("showMemberSignup")?.addEventListener("click", () => setMemberAuthView("signup"));
   document.getElementById("showMemberLogin")?.addEventListener("click", () => setMemberAuthView("login"));
   document.getElementById("memberSignupForm")?.addEventListener("submit", memberSignUp);
+  document.querySelectorAll("[data-google-auth]").forEach(button => {
+    button.addEventListener("click", () => memberGoogleAuth(button));
+  });
 
   // Member login: button click or Enter from either credential field.
   const submitMemberLogin = () => memberLogin();
