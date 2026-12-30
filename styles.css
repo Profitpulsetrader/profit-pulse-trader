@@ -964,7 +964,7 @@ table td, table th { border-color: rgba(190,205,255,.10); }
 #paymentModal.modal {
   place-items: start center;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: auto;
   -webkit-overflow-scrolling: touch;
   padding: max(16px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom));
   touch-action: pan-y;
