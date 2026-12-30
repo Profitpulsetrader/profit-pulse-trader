@@ -2083,25 +2083,45 @@ function adminCell(row, value) {
 
 function addCompactTableExpansion(wrap, table, label) {
   if (!wrap || !table) return;
+  const stateKey = label === "journal entries" ? "journal" : "trades";
+  window.adminCompactTableState = window.adminCompactTableState || {};
+  const state = window.adminCompactTableState[stateKey] || { expanded: false, scrollTop: 0 };
   wrap.classList.add("compact-table-wrap");
+  if (state.expanded) wrap.classList.add("is-expanded");
   const toggle = document.createElement("button");
   toggle.type = "button";
   toggle.className = "outline compact-table-toggle";
-  toggle.textContent = "See all " + label;
-  toggle.setAttribute("aria-expanded", "false");
   toggle.style.display = "inline-flex";
   const rows = Array.from(table.querySelectorAll("tbody tr"));
   const rowCount = rows.length;
-  rows.forEach((row, index) => { if (index >= 5) row.classList.add("compact-hidden-row"); });
-  toggle.hidden = rowCount <= 5;
-  toggle.addEventListener("click", () => {
-    const expanded = wrap.classList.toggle("is-expanded");
-    rows.forEach((row, index) => { if (index >= 5) row.classList.toggle("compact-hidden-row", !expanded); });
-    toggle.textContent = expanded ? "Show less" : "See all " + label;
-    toggle.setAttribute("aria-expanded", String(expanded));
-    if (!expanded) wrap.scrollTop = 0;
+  rows.forEach((row, index) => {
+    if (index >= 5) row.classList.toggle("compact-hidden-row", !state.expanded);
   });
+  toggle.hidden = rowCount <= 5;
+  const updateToggle = () => {
+    toggle.textContent = state.expanded ? "Show less" : "See all " + label;
+    toggle.setAttribute("aria-expanded", String(state.expanded));
+  };
+  updateToggle();
+  toggle.addEventListener("click", () => {
+    state.expanded = !state.expanded;
+    state.scrollTop = 0;
+    window.adminCompactTableState[stateKey] = state;
+    wrap.classList.toggle("is-expanded", state.expanded);
+    rows.forEach((row, index) => {
+      if (index >= 5) row.classList.toggle("compact-hidden-row", !state.expanded);
+    });
+    updateToggle();
+    if (!state.expanded) wrap.scrollTop = 0;
+  });
+  wrap.addEventListener("scroll", () => {
+    if (state.expanded) {
+      state.scrollTop = wrap.scrollTop;
+      window.adminCompactTableState[stateKey] = state;
+    }
+  }, { passive: true });
   wrap.after(toggle);
+  if (state.expanded) requestAnimationFrame(() => { wrap.scrollTop = state.scrollTop || 0; });
 }
 
 async function adminLoadTrades(segmentFilter = "all", silentRefresh = false) {
