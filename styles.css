@@ -1965,7 +1965,7 @@ body.member-authenticated header.top nav #loginOpen {
 .compact-table-wrap {
   max-height: 390px;
   overflow: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: auto;
   scrollbar-width: thin;
   scrollbar-color: #4b9b91 #102033;
   -webkit-overflow-scrolling: touch;
