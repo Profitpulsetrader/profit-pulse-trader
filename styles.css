@@ -1999,3 +1999,7 @@ body.member-authenticated header.top nav #loginOpen {
 .compact-table-toggle[hidden] {
   display: none !important;
 }
+
+/* Explicit row visibility fallback for compact admin tables. */
+.compact-table-wrap tbody tr.compact-hidden-row { display: none !important; }
+.compact-table-wrap.is-expanded tbody tr.compact-hidden-row { display: table-row !important; }
