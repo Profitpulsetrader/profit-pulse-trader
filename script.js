@@ -2955,6 +2955,28 @@ async function adminLoadPaymentApplications(status = "pending") {
 
 // PAGE INITIALIZATION
 document.addEventListener("DOMContentLoaded", async () => {
+  // Show plan coupon rows only when the backend confirms the coupon is currently valid.
+  const couponRows = [...document.querySelectorAll("[data-public-coupon]")];
+  couponRows.forEach(row => { row.hidden = true; });
+  if (couponRows.length) {
+    try {
+      const response = await fetch("https://profit-pulse-trader-backend.onrender.com/coupons/active", { cache: "no-store" });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !Array.isArray(result.coupons)) throw new Error(result.message || "Offer list unavailable");
+      const activeCoupons = new Map(result.coupons.map(coupon => [
+        String(coupon.code || "").toUpperCase(),
+        new Set(Array.isArray(coupon.allowed_plans) ? coupon.allowed_plans : [])
+      ]));
+      couponRows.forEach(row => {
+        const code = String(row.dataset.couponCode || "").toUpperCase();
+        const plan = String(row.dataset.couponPlan || "");
+        const eligiblePlans = activeCoupons.get(code);
+        row.hidden = !(eligiblePlans && eligiblePlans.has(plan));
+      });
+    } catch (error) {
+      console.warn("Current plan offers could not be loaded:", error.message);
+    }
+  }
   document.querySelectorAll("[data-copy-coupon]").forEach(button => {
     button.addEventListener("click", async () => {
       const code = button.dataset.copyCoupon || "";
