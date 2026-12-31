@@ -2923,6 +2923,41 @@ async function adminLoadPaymentApplications(status = "pending") {
 
 // PAGE INITIALIZATION
 document.addEventListener("DOMContentLoaded", async () => {
+  document.querySelectorAll("[data-copy-coupon]").forEach(button => {
+    button.addEventListener("click", async () => {
+      const code = button.dataset.copyCoupon || "";
+      if (!code) return;
+      const original = button.textContent;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(code);
+        } else {
+          const helper = document.createElement("textarea");
+          helper.value = code;
+          helper.setAttribute("readonly", "");
+          helper.style.position = "fixed";
+          helper.style.opacity = "0";
+          document.body.appendChild(helper);
+          helper.select();
+          const copied = document.execCommand("copy");
+          helper.remove();
+          if (!copied) throw new Error("Copy unavailable");
+        }
+        button.textContent = "Copied!";
+        button.classList.add("coupon-copied");
+        window.setTimeout(() => { button.textContent = original; button.classList.remove("coupon-copied"); }, 1600);
+      } catch (error) {
+        button.textContent = "Select code";
+        const node = button.closest(".coupon-copy")?.querySelector("code");
+        if (node) {
+          const range = document.createRange(); range.selectNodeContents(node);
+          const selection = window.getSelection(); selection?.removeAllRanges(); selection?.addRange(range);
+        }
+        window.setTimeout(() => { button.textContent = original; }, 1800);
+      }
+    });
+  });
+
   // Small UI enhancements; these do not alter authentication, payment or membership rules.
   const mobileCta = document.getElementById("mobileMembershipCta");
   const heroSection = document.querySelector(".hero");
