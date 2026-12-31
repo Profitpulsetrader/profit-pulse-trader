@@ -677,7 +677,7 @@ function renderPremiumTradeJournal(panel, trades, bookings = [], filter = "all")
   if (journalWrap) {
     journalWrap.classList.add("premium-journal-scroll");
     journalWrap.setAttribute("tabindex", "0");
-    journalWrap.setAttribute("aria-label", "Scrollable Premium Trade Journal. Swipe inside to view more trades and columns.");
+    journalWrap.setAttribute("aria-label", "Swipe horizontally to view more trade columns.");
   }
 
   // Build segment tabs from the trades the backend has authorized for this member.
@@ -837,6 +837,31 @@ function renderPremiumTradeJournal(panel, trades, bookings = [], filter = "all")
     });
     body.appendChild(row);
   });
+
+  // Show five journal rows initially; retain the expanded state across auto-refreshes.
+  const expanded = panel.dataset.premiumJournalExpanded === "true";
+  const rows = [...body.querySelectorAll("tr")];
+  rows.forEach((row, index) => {
+    row.hidden = !expanded && index >= 5;
+  });
+  let moreButton = panel.querySelector("#premiumJournalSeeMore");
+  if (!moreButton) {
+    moreButton = document.createElement("button");
+    moreButton.type = "button";
+    moreButton.id = "premiumJournalSeeMore";
+    moreButton.className = "outline premium-journal-more";
+    const wrap = panel.querySelector("#premiumJournal .table-wrap");
+    if (wrap) wrap.insertAdjacentElement("afterend", moreButton);
+  }
+  if (moreButton) {
+    moreButton.hidden = rows.length <= 5;
+    moreButton.textContent = expanded ? "Show less" : `See more (${rows.length - 5})`;
+    moreButton.setAttribute("aria-expanded", String(expanded));
+    moreButton.onclick = () => {
+      panel.dataset.premiumJournalExpanded = expanded ? "false" : "true";
+      renderPremiumTradeJournal(panel, trades, bookings, filter);
+    };
+  }
 }
 async function loadPremiumTradeJournal(panel, accessToken) {
   const body = panel.querySelector("#premiumTradeRows");
