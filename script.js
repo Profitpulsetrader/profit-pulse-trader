@@ -2327,20 +2327,44 @@ async function adminLoadTrades(segmentFilter = "all", silentRefresh = false) {
     actions.className="trade-actions-cell";
     const actionMenu=document.createElement("details");
     actionMenu.className="trade-actions-menu";
-    // Close trade action menus immediately when the user taps elsewhere.
+    // Portal the action list to <body> while open so table-wrap horizontal
+    // scrolling/overflow cannot clip the Manage menu on mobile.
     if (!window.__pptAdminTradeMenuOutsideHandler) {
       window.__pptAdminTradeMenuOutsideHandler = event => {
         document.querySelectorAll("#adminDashboard .trade-actions-menu[open]").forEach(menu => {
-          if (!menu.contains(event.target)) menu.open = false;
+          const list = menu.__pptActionList;
+          if (!menu.contains(event.target) && !list?.contains(event.target)) menu.open = false;
         });
       };
       document.addEventListener("pointerdown", window.__pptAdminTradeMenuOutsideHandler, true);
+      window.__pptAdminTradeMenuScrollHandler = () => {
+        document.querySelectorAll("#adminDashboard .trade-actions-menu[open]").forEach(menu => { menu.open = false; });
+      };
+      window.addEventListener("scroll", window.__pptAdminTradeMenuScrollHandler, true);
+      window.addEventListener("resize", window.__pptAdminTradeMenuScrollHandler);
     }
+    actionMenu.__pptActionList = actionList;
     actionMenu.addEventListener("toggle", () => {
       if (actionMenu.open) {
         document.querySelectorAll("#adminDashboard .trade-actions-menu[open]").forEach(menu => {
           if (menu !== actionMenu) menu.open = false;
         });
+        const rect = actionTrigger.getBoundingClientRect();
+        actionList.classList.add("is-portaled");
+        document.body.appendChild(actionList);
+        const menuWidth = Math.min(245, window.innerWidth - 16);
+        actionList.style.width = menuWidth + "px";
+        actionList.style.left = Math.max(8, Math.min(window.innerWidth - menuWidth - 8, rect.right - menuWidth)) + "px";
+        const menuHeight = actionList.getBoundingClientRect().height;
+        const below = window.innerHeight - rect.bottom - 12;
+        const top = menuHeight <= below || rect.top < menuHeight + 12
+          ? Math.min(window.innerHeight - menuHeight - 8, rect.bottom + 7)
+          : Math.max(8, rect.top - menuHeight - 7);
+        actionList.style.top = top + "px";
+      } else {
+        actionList.classList.remove("is-portaled");
+        actionList.removeAttribute("style");
+        actionMenu.appendChild(actionList);
       }
     });
     const actionTrigger=document.createElement("summary");
