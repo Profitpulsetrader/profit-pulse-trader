@@ -3001,6 +3001,21 @@ document.addEventListener("DOMContentLoaded", async () => {
     }, { threshold: 0.08 });
     heroObserver.observe(heroSection);
   }
+  // Hide the promotional membership banner for accounts with verified premium access.
+  const syncPremiumMembershipCta = () => {
+    const hasPremiumAccess = Boolean(document.querySelector("[data-premium-member-panel]"));
+    document.body.classList.toggle("has-active-premium-membership", hasPremiumAccess);
+    if (hasPremiumAccess && mobileCta) {
+      mobileCta.classList.remove("is-visible");
+      document.body.classList.remove("has-mobile-membership-cta");
+    }
+  };
+  syncPremiumMembershipCta();
+  const membershipUiObserver = new MutationObserver(syncPremiumMembershipCta);
+  const liveMembershipSection = document.getElementById("live");
+  if (liveMembershipSection) {
+    membershipUiObserver.observe(liveMembershipSection, { childList: true, subtree: true });
+  }
   const memberTabs = document.querySelector(".member-auth-tabs");
   if (memberTabs) memberTabs.dataset.active =
     document.getElementById("memberSignupTab")?.classList.contains("active") ? "signup" : "login";
