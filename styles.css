@@ -2111,3 +2111,8 @@ body.member-authenticated header.top nav #loginOpen {
     touch-action: pan-x pan-y;
   }
 }
+
+/* Do not advertise plans to a member whose premium access is already verified. */
+body.has-active-premium-membership .mobile-membership-cta {
+  display: none !important;
+}
