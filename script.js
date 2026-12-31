@@ -673,6 +673,13 @@ function renderPremiumTradeJournal(panel, trades, bookings = [], filter = "all")
   const count = panel.querySelector("#premiumTradeCount");
   if (!body) return;
 
+  const journalWrap = panel.querySelector("#premiumJournal .table-wrap");
+  if (journalWrap) {
+    journalWrap.classList.add("premium-journal-scroll");
+    journalWrap.setAttribute("tabindex", "0");
+    journalWrap.setAttribute("aria-label", "Scrollable Premium Trade Journal. Swipe inside to view more trades and columns.");
+  }
+
   // Build segment tabs from the trades the backend has authorized for this member.
   // Options-only and Commodities-only members therefore never see an unauthorized tab.
   let segmentTabs = panel.querySelector("#memberSegmentTabs");
