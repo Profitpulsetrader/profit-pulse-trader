@@ -2050,13 +2050,15 @@ body.member-authenticated header.top nav #loginOpen {
 #premiumJournal .premium-journal-more[hidden] { display: none !important; }
 
 
-/* Mobile journal scrolling and consistent member authentication actions. */
+/* Mobile journal: five-row preview, horizontal swipe for wide columns,
+   and normal page scrolling instead of a tall nested vertical table. */
 #premiumJournal .premium-journal-scroll {
-  max-height: 440px !important;
-  overflow: auto !important;
-  overscroll-behavior: contain;
+  max-height: none !important;
+  overflow-x: auto !important;
+  overflow-y: visible !important;
+  overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-x pan-y;
+  touch-action: pan-x;
   scrollbar-width: thin;
   scrollbar-color: #70b8aa #102033;
 }
