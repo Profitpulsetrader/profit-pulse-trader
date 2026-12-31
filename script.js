@@ -798,11 +798,13 @@ function renderPremiumTradeJournal(panel, trades, bookings = [], filter = "all")
     return;
   }
 
-  // Keep the DOM lightweight on phones and older PCs. All records remain
-  // available for dashboard totals and filters; the table paints the latest 100.
-  const visibleTrades = filtered.slice(0, 100);
+  // Keep the member journal compact on mobile: render five rows first and
+  // only add the remaining rows after an explicit See more tap.
+  const expanded = panel.dataset.premiumJournalExpanded === "true";
+  const journalLimit = expanded ? 100 : 5;
+  const visibleTrades = filtered.slice(0, journalLimit);
   if (count && filtered.length > visibleTrades.length) {
-    count.textContent += ` · showing latest ${visibleTrades.length}`;
+    count.textContent += ` · showing latest ${visibleTrades.length} of ${filtered.length}`;
   }
   visibleTrades.forEach((trade, index) => {
     const row = document.createElement("tr");
@@ -838,24 +840,21 @@ function renderPremiumTradeJournal(panel, trades, bookings = [], filter = "all")
     body.appendChild(row);
   });
 
-  // Show five journal rows initially; retain the expanded state across auto-refreshes.
-  const expanded = panel.dataset.premiumJournalExpanded === "true";
-  const rows = [...body.querySelectorAll("tr")];
-  rows.forEach((row, index) => {
-    row.hidden = !expanded && index >= 5;
-  });
+  // Keep the See more control outside the horizontally scrollable table.
   let moreButton = panel.querySelector("#premiumJournalSeeMore");
+  const wrap = panel.querySelector("#premiumJournal .table-wrap");
   if (!moreButton) {
     moreButton = document.createElement("button");
     moreButton.type = "button";
     moreButton.id = "premiumJournalSeeMore";
     moreButton.className = "outline premium-journal-more";
-    const wrap = panel.querySelector("#premiumJournal .table-wrap");
-    if (wrap) wrap.insertAdjacentElement("afterend", moreButton);
+  }
+  if (wrap && moreButton.parentElement !== wrap.parentElement) {
+    wrap.insertAdjacentElement("afterend", moreButton);
   }
   if (moreButton) {
-    moreButton.hidden = rows.length <= 5;
-    moreButton.textContent = expanded ? "Show less" : `See more (${rows.length - 5})`;
+    moreButton.hidden = filtered.length <= 5;
+    moreButton.textContent = expanded ? "Show less" : `See more (${Math.max(0, filtered.length - 5)})`;
     moreButton.setAttribute("aria-expanded", String(expanded));
     moreButton.onclick = () => {
       panel.dataset.premiumJournalExpanded = expanded ? "false" : "true";
@@ -1800,6 +1799,8 @@ async function memberLogin(existingSession = null, silent = false) {
     `;
 
     liveSection.appendChild(panel);
+    // Hide the public plan-promotion bar while an active premium account is signed in.
+    document.body.classList.add("has-active-premium-membership");
     document.getElementById("memberModal")?.classList.remove("show");
     liveSection.scrollIntoView({ behavior: "smooth", block: "start" });
     void mountNotificationCentre(liveSection, accessToken, "member");
