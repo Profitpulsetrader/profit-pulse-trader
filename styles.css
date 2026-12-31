@@ -2048,3 +2048,66 @@ body.member-authenticated header.top nav #loginOpen {
   padding: 11px 16px;
 }
 #premiumJournal .premium-journal-more[hidden] { display: none !important; }
+
+
+/* Mobile journal scrolling and consistent member authentication actions. */
+#premiumJournal .premium-journal-scroll {
+  max-height: 440px !important;
+  overflow: auto !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: #70b8aa #102033;
+}
+#premiumJournal .premium-journal-scroll table {
+  min-width: 1100px;
+}
+#premiumJournal .premium-journal-scroll tr[hidden] {
+  display: none !important;
+}
+#premiumJournal .premium-journal-more[hidden] {
+  display: none !important;
+}
+.modal-box .google-auth-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 54px;
+  margin: 10px 0 0;
+  padding: 14px 18px;
+  text-align: center;
+  line-height: 1.2;
+}
+#memberLoginView > #memberLoginBtn {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  margin: 0;
+}
+@media (max-width: 850px) {
+  #loginModal.modal.show {
+    display: grid;
+    align-items: start;
+    justify-items: center;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: max(14px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom));
+  }
+  #loginModal .member-auth-box {
+    width: 100%;
+    max-width: 480px;
+    margin: auto 0;
+  }
+  #loginModal .modal-box {
+    box-sizing: border-box;
+  }
+  #premiumJournal .premium-journal-scroll {
+    max-height: 440px !important;
+    overflow: auto !important;
+    touch-action: pan-x pan-y;
+  }
+}
