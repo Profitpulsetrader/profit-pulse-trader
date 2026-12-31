@@ -2029,3 +2029,22 @@ body.member-authenticated header.top nav #loginOpen {
 #premiumJournal .premium-journal-scroll::-webkit-scrollbar-thumb { background: #70b8aa; border-radius: 10px; }
 #premiumJournal .premium-journal-scroll:focus-visible { outline: 2px solid #d6ad60; outline-offset: 2px; }
 #premiumJournal .premium-journal-scroll table { min-width: 1100px; }
+
+/* Member journal: compact five-row preview with explicit expansion. */
+#premiumJournal .premium-journal-scroll {
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: visible;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+#premiumJournal .premium-journal-scroll table { min-width: 1100px; }
+#premiumJournal .premium-journal-scroll tr[hidden] { display: none !important; }
+#premiumJournal .premium-journal-more {
+  display: block;
+  width: 100%;
+  margin: 12px 0 0;
+  padding: 11px 16px;
+}
+#premiumJournal .premium-journal-more[hidden] { display: none !important; }
