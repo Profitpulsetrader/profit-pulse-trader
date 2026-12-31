@@ -2012,3 +2012,20 @@ body.member-authenticated header.top nav #loginOpen {
 .coupon-copy code{color:#f5d995;font-size:14px;font-weight:800;letter-spacing:.7px}.coupon-copy .copy-coupon{width:auto;min-width:76px;margin:0;padding:7px 12px;font-size:12px}
 .copy-coupon.coupon-copied{border-color:#56b99f;color:#8de0c9}
 @media(max-width:850px){.individual-plans,.combo-plans{grid-template-columns:1fr}.membership-group{margin-top:22px}.plan-offer{padding:10px}}
+
+
+/* Member Premium Trade Journal: keep the full journal in an internal scroll area. */
+#premiumJournal .premium-journal-scroll {
+  max-height: 440px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #70b8aa #102033;
+  touch-action: pan-x pan-y;
+}
+#premiumJournal .premium-journal-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+#premiumJournal .premium-journal-scroll::-webkit-scrollbar-track { background: #102033; border-radius: 10px; }
+#premiumJournal .premium-journal-scroll::-webkit-scrollbar-thumb { background: #70b8aa; border-radius: 10px; }
+#premiumJournal .premium-journal-scroll:focus-visible { outline: 2px solid #d6ad60; outline-offset: 2px; }
+#premiumJournal .premium-journal-scroll table { min-width: 1100px; }
