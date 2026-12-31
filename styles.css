@@ -2116,3 +2116,6 @@ body.member-authenticated header.top nav #loginOpen {
 body.has-active-premium-membership .mobile-membership-cta {
   display: none !important;
 }
+
+/* Hide coupon rows unless the live backend confirms the offer is valid. */
+.plan-offer[hidden] { display: none !important; }
