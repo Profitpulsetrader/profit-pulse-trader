@@ -786,6 +786,8 @@ function renderPremiumTradeJournal(panel, trades, bookings = [], filter = "all")
   }
 
   if (!filtered.length) {
+    const existingMoreButton = panel.querySelector("#premiumJournalSeeMore");
+    if (existingMoreButton) existingMoreButton.hidden = true;
     const row = document.createElement("tr");
     const cell = document.createElement("td");
     cell.colSpan = 18;
