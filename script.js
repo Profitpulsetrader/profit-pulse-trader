@@ -2640,7 +2640,42 @@ async function adminLoadMembers() {
         await adminLoadMembers();
       } catch (e) { alert(e.message); }
     });
-    actions.append(save, toggle);
+    const adjustExpiry = document.createElement("button");
+    adjustExpiry.className = "outline";
+    adjustExpiry.type = "button";
+    adjustExpiry.textContent = "Extend / Reduce Days";
+    adjustExpiry.addEventListener("click", async () => {
+      if (!m.expires_at) { alert("This membership has no expiry date to adjust."); return; }
+      const rawDays = prompt("Enter days to adjust. Use a positive number to extend (e.g. 30) or a negative number to reduce (e.g. -7).", "30");
+      if (rawDays === null) return;
+      const days = Number(String(rawDays).trim());
+      if (!Number.isInteger(days) || days === 0 || Math.abs(days) > 3650) {
+        alert("Enter a whole number from -3650 to 3650, excluding 0.");
+        return;
+      }
+      const currentExpiry = new Date(m.expires_at);
+      if (Number.isNaN(currentExpiry.getTime())) { alert("Current expiry date is invalid."); return; }
+      const nextExpiry = new Date(currentExpiry);
+      nextExpiry.setUTCDate(nextExpiry.getUTCDate() + days);
+      const nextExpiryIso = nextExpiry.toISOString();
+      const nextExpiryLabel = nextExpiry.toLocaleDateString("en-IN", { timeZone: "UTC" });
+      if (!confirm((days > 0 ? "Extend" : "Reduce") + " this membership by " + Math.abs(days) + " day(s)? New expiry: " + nextExpiryLabel)) return;
+      adjustExpiry.disabled = true;
+      adjustExpiry.textContent = "Updating…";
+      try {
+        await adminApi(`/admin/members/${encodeURIComponent(m.id)}`, {
+          method: "PATCH",
+          body: JSON.stringify({ expires_at: nextExpiryIso })
+        });
+        alert("Membership expiry updated to " + nextExpiryLabel + ".");
+        await adminLoadMembers();
+      } catch (e) {
+        alert(e.message || "Unable to update membership expiry.");
+        adjustExpiry.disabled = false;
+        adjustExpiry.textContent = "Extend / Reduce Days";
+      }
+    });
+    actions.append(save, adjustExpiry, toggle);
     card.appendChild(actions);
     list.appendChild(card);
   });
